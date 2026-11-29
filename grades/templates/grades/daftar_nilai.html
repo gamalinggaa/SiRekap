@@ -1,0 +1,97 @@
+{% extends 'grades/base_grades.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Kelola Nilai</h1>
+        <p>Pantau, cari, dan perbarui hasil nilai kuis mahasiswa.</p>
+    </div>
+    <a href="{% url 'grades:input_nilai' %}" class="btn btn-primary">+ Input Nilai Baru</a>
+</div>
+
+<div class="admin-stats-grid">
+    <div class="admin-stat-card">
+        <p>Total Data Nilai</p>
+        <h2>{{ total_data }}</h2>
+        <span>Data nilai sesuai filter</span>
+    </div>
+    <div class="admin-stat-card">
+        <p>Rata-rata Nilai</p>
+        <h2>{{ rata_rata }}</h2>
+        <span>Skala 0 - 100</span>
+    </div>
+</div>
+
+<div class="content-card">
+    <div class="section-header">
+        <div>
+            <h2>Daftar Nilai Mahasiswa</h2>
+            <p>Gunakan kolom pencarian untuk mencari Nama atau NPM mahasiswa.</p>
+        </div>
+    </div>
+
+    <form method="get" class="filter-bar">
+        <input type="text" name="q" value="{{ query }}" class="form-input" placeholder="Cari Nama atau NPM...">
+        
+        <select name="kelas" class="form-input">
+            <option value="">-- Semua Kelas --</option>
+            {% for k in daftar_kelas %}
+                <option value="{{ k.id }}" {% if selected_kelas == k.id|stringformat:"s" %}selected{% endif %}>
+                    {{ k.nama_kelas }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="quiz" class="form-input">
+            <option value="">-- Semua Kuis --</option>
+            {% for qz in daftar_quiz %}
+                <option value="{{ qz.id }}" {% if selected_quiz == qz.id|stringformat:"s" %}selected{% endif %}>
+                    {{ qz.kelas.nama_kelas }} - {{ qz.judul }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary">Cari / Filter</button>
+        <a href="{% url 'grades:daftar_nilai' %}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <div class="table-wrapper">
+        <table class="grade-table">
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>NPM</th>
+                    <th>Nama Mahasiswa</th>
+                    <th>Kelas</th>
+                    <th>Kuis</th>
+                    <th>Nilai</th>
+                    <th>Catatan Appeal</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in nilai_list %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ item.mahasiswa.npm }}</td>
+                    <td>{{ item.mahasiswa.nama }}</td>
+                    <td>{{ item.quiz.kelas.nama_kelas }}</td>
+                    <td>{{ item.quiz.judul }}</td>
+                    <td><span class="grade-score">{{ item.nilai }}</span></td>
+                    <td>{{ item.catatan_appeal|default:"-" }}</td>
+                    <td>
+                        <a href="{% url 'grades:edit_nilai' item.pk %}" class="btn btn-secondary btn-sm">Edit / Appeal</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="text-align: center; color: #6b7280; padding: 24px;">
+                        Belum ada data nilai yang ditemukan.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

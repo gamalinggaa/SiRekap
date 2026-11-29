@@ -1,0 +1,59 @@
+{% extends 'grades/base_grades.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Data Kuis</h1>
+        <p>Kelola daftar kuis untuk setiap kelas yang diampu.</p>
+    </div>
+    <a href="{% url 'grades:tambah_kuis' %}" class="btn btn-primary">+ Tambah Kuis</a>
+</div>
+
+<div class="content-card">
+    <form method="get" class="filter-bar">
+        <select name="kelas" class="form-input">
+            <option value="">-- Semua Kelas --</option>
+            {% for k in daftar_kelas %}
+                <option value="{{ k.id }}" {% if selected_kelas == k.id|stringformat:"s" %}selected{% endif %}>
+                    {{ k.nama_kelas }}
+                </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Filter Kelas</button>
+        <a href="{% url 'grades:daftar_kuis' %}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <div class="table-wrapper">
+        <table class="grade-table">
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Kelas</th>
+                    <th>Nama Kuis</th>
+                    <th>Tanggal</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for qz in quizzes %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ qz.kelas.nama_kelas }}</td>
+                    <td>{{ qz.judul }}</td>
+                    <td>{{ qz.tanggal|default:"-" }}</td>
+                    <td>
+                        <a href="{% url 'grades:edit_kuis' qz.pk %}" class="btn btn-secondary btn-sm">Edit Kuis</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; color: #6b7280; padding: 24px;">
+                        Belum ada data kuis terdaftar.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
