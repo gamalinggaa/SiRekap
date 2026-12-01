@@ -5,7 +5,7 @@ from .models import Kelas, Mahasiswa, Quiz, NilaiQuiz
 class QuizForm(forms.ModelForm):
     class Meta:
         model = Quiz
-        fields = ['kelas', 'judul', 'tanggal']
+        fields = ['kelas', 'tipe', 'judul', 'tanggal']
         widgets = {
             'kelas': forms.Select(attrs={'class': 'form-input'}),
             'judul': forms.TextInput(attrs={
@@ -16,6 +16,11 @@ class QuizForm(forms.ModelForm):
                 'class': 'form-input',
                 'type': 'date'
             }),
+            'tipe' : forms.Select(attrs={
+                'class': 'form-input',
+                'placeholder': 'Contoh: Quiz 1 / UTS / UAS / Lab 1'
+            }), 
+            
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -71,3 +76,27 @@ class NilaiQuizForm(forms.ModelForm):
                 f"Mahasiswa {mahasiswa.nama} ({mahasiswa.kelas}) tidak terdaftar di kelas {quiz.kelas}."
             )
         return cleaned_data
+
+class ImportExcelForm(forms.Form):
+    quiz = forms.ModelChoiceField(
+        queryset=Quiz.objects.none(),
+        label="Pilih Kelas & Evaluasi",
+        widget=forms.Select(attrs={'class': 'form-input'})
+    )
+    file_excel = forms.FileField(
+        label="File Excel (.xlsx)",
+        widget=forms.FileInput(attrs={'class': 'form-input', 'accept': '.xlsx'})
+    )
+
+    def __init__(self, *args, allowed_kelas=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if allowed_kelas is not None:
+            self.fields['quiz'].queryset = Quiz.objects.filter(
+                kelas__in=allowed_kelas
+            ).select_related('kelas')
+
+    def clean_file_excel(self):
+        file = self.cleaned_data.get('file_excel')
+        if file and not file.name.endswith('.xlsx'):
+            raise forms.ValidationError("Format file harus berupa Excel (.xlsx).")
+        return file

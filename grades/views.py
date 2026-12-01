@@ -2,9 +2,11 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q, Avg
-from .models import Kelas, Quiz, NilaiQuiz
-from .forms import QuizForm, NilaiQuizForm
-
+from .models import Kelas, Mahasiswa, Quiz, NilaiQuiz
+from decimal import Decimal, InvalidOperation
+import openpyxl
+from django.http import HttpResponse
+from .forms import QuizForm, NilaiQuizForm, ImportExcelForm
 
 def get_allowed_kelas(user):
     """Mengembalikan daftar kelas yang boleh dikelola oleh user."""
@@ -142,4 +144,127 @@ def edit_nilai(request, pk):
     return render(request, 'grades/form_nilai.html', {
         'form': form,
         'judul_halaman': f'Edit / Appeal Nilai - {nilai_obj.mahasiswa.nama}',
+    })
+
+from decimal import Decimal, InvalidOperation
+import openpyxl
+from django.http import HttpResponse
+from .forms import QuizForm, NilaiQuizForm, ImportExcelForm
+
+
+@login_required
+def unduh_template_excel(request):
+    allowed_kelas = get_allowed_kelas(request.user)
+    kelas_id = request.GET.get('kelas')
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Template Nilai"
+
+    # Baris 1: Header baku
+    ws.append(["NPM", "Nama Mahasiswa", "Nilai", "Catatan Appeal"])
+
+    # Isi otomatis daftar mahasiswa jika kelas dipilih
+    if kelas_id:
+        kelas_obj = allowed_kelas.filter(pk=kelas_id).first()
+        if kelas_obj:
+            for mhs in Mahasiswa.objects.filter(kelas=kelas_obj).order_by('npm'):
+                ws.append([mhs.npm, mhs.nama, "", ""])
+
+    # Rapikan lebar kolom
+    ws.column_dimensions['A'].width = 16
+    ws.column_dimensions['B'].width = 30
+    ws.column_dimensions['C'].width = 12
+    ws.column_dimensions['D'].width = 30
+
+    response = HttpResponse(
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    response["Content-Disposition"] = 'attachment; filename="template_impor_nilai.xlsx"'
+    wb.save(response)
+    return response
+
+
+@login_required
+def impor_nilai_excel(request):
+    allowed_kelas = get_allowed_kelas(request.user)
+    form = ImportExcelForm(request.POST or None, request.FILES or None, allowed_kelas=allowed_kelas)
+    error_rows = []
+
+    if request.method == "POST" and form.is_valid():
+        quiz = form.cleaned_data['quiz']
+        file_excel = form.cleaned_data['file_excel']
+
+        try:
+            wb = openpyxl.load_workbook(file_excel, data_only=True)
+            ws = wb.active
+        except Exception:
+            messages.error(request, "File Excel tidak dapat dibaca atau rusak.")
+            return redirect('grades:impor_nilai_excel')
+
+        berhasil = 0
+        # Peta mahasiswa di kelas terpilih untuk pencarian cepat
+        mahasiswa_map = {
+            m.npm: m for m in Mahasiswa.objects.filter(kelas=quiz.kelas)
+        }
+
+        for row_idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+            if not row or all(cell is None or str(cell).strip() == "" for cell in row):
+                continue  # Lewati baris yang benar-benar kosong
+
+            raw_npm = row[0] if len(row) > 0 else None
+            raw_nilai = row[2] if len(row) > 2 else None
+            raw_catatan = row[3] if len(row) > 3 else ""
+
+            # Normalisasi NPM (antisipasi Excel menyimpan angka sebagai int/float)
+            if raw_npm is None or str(raw_npm).strip() == "":
+                error_rows.append(f"Baris {row_idx}: Kolom NPM kosong.")
+                continue
+            npm = str(int(raw_npm)) if isinstance(raw_npm, (int, float)) else str(raw_npm).strip()
+
+            mahasiswa = mahasiswa_map.get(npm)
+            if not mahasiswa:
+                error_rows.append(
+                    f"Baris {row_idx} (NPM {npm}): Mahasiswa tidak terdaftar di kelas {quiz.kelas.nama_kelas}."
+                )
+                continue
+
+            # Validasi nilai angka 0 - 100
+            if raw_nilai is None or str(raw_nilai).strip() == "":
+                error_rows.append(f"Baris {row_idx} (NPM {npm}): Nilai kosong.")
+                continue
+            try:
+                nilai = Decimal(str(raw_nilai).strip())
+            except InvalidOperation:
+                error_rows.append(f"Baris {row_idx} (NPM {npm}): Nilai '{raw_nilai}' bukan angka valid.")
+                continue
+
+            if nilai < Decimal("0") or nilai > Decimal("100"):
+                error_rows.append(f"Baris {row_idx} (NPM {npm}): Nilai {nilai} di luar rentang 0–100.")
+                continue
+
+            catatan = str(raw_catatan).strip() if raw_catatan is not None else ""
+
+            NilaiQuiz.objects.update_or_create(
+                mahasiswa=mahasiswa,
+                quiz=quiz,
+                defaults={
+                    'nilai': nilai,
+                    'catatan_appeal': catatan,
+                }
+            )
+            berhasil += 1
+
+        if berhasil > 0:
+            messages.success(
+                request,
+                f"Berhasil mengimpor {berhasil} data nilai untuk [{quiz.get_tipe_display()}] {quiz.judul}."
+            )
+        if not error_rows and berhasil > 0:
+            return redirect('grades:daftar_nilai')
+
+    return render(request, 'grades/impor_excel.html', {
+        'form': form,
+        'allowed_kelas': allowed_kelas,
+        'error_rows': error_rows,
     })

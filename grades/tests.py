@@ -2,6 +2,8 @@ from decimal import Decimal
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
+from io import BytesIO
+import openpyxl
 from .models import MataKuliah, Kelas, Mahasiswa, Quiz, NilaiQuiz
 
 
@@ -35,6 +37,7 @@ class QuizAndGradeManagementTests(TestCase):
         # Tambah kuis baru
         response = self.client.post(reverse('grades:tambah_kuis'), {
             'kelas': self.kelas_a.id,
+            'tipe': 'QUIZ',
             'judul': 'Quiz 2 - Percabangan',
             'tanggal': '2026-11-29',
         })
@@ -45,6 +48,7 @@ class QuizAndGradeManagementTests(TestCase):
         quiz_baru = Quiz.objects.get(judul='Quiz 2 - Percabangan')
         response_edit = self.client.post(reverse('grades:edit_kuis', args=[quiz_baru.pk]), {
             'kelas': self.kelas_a.id,
+            'tipe' : 'UTS',
             'judul': 'Quiz 2 - Revisi',
             'tanggal': '2026-11-30',
         })
@@ -155,3 +159,68 @@ class QuizAndGradeManagementTests(TestCase):
         # Percobaan mengakses halaman edit nilai kelas A harus ditolak (404)
         res_edit = self.client.get(reverse('grades:edit_nilai', args=[nilai_kelas_a.pk]))
         self.assertEqual(res_edit.status_code, 404)
+
+    def test_unduh_template_excel(self):
+        asdos = self.kelas_a.asdos.first() or self.kelas_a.asdos.create(username="asdos_excel_test")
+        self.client.force_login(asdos)
+
+        Mahasiswa.objects.get_or_create(
+            npm="2606999001",
+            defaults={"nama": "Budi Template", "kelas": self.kelas_a}
+        )
+        url = f"{reverse('grades:unduh_template_excel')}?kelas={self.kelas_a.pk}"
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+
+        wb = openpyxl.load_workbook(BytesIO(response.content))
+        ws = wb.active
+        self.assertEqual(ws["A1"].value, "NPM")
+        self.assertEqual(ws["C1"].value, "Nilai")
+        npm_list = [row[0] for row in ws.iter_rows(min_row=2, values_only=True)]
+        self.assertIn("2606999001", npm_list)
+
+    def test_impor_nilai_excel_valid_dan_validasi_error(self):
+        asdos = self.kelas_a.asdos.first() or self.kelas_a.asdos.create(username="asdos_excel_test")
+        self.client.force_login(asdos)
+
+        mhs_valid, _ = Mahasiswa.objects.get_or_create(
+            npm="2606999002",
+            defaults={"nama": "Siti Valid", "kelas": self.kelas_a}
+        )
+        quiz_uts = Quiz.objects.create(
+            kelas=self.kelas_a,
+            tipe="UTS",
+            judul="UTS DDP1"
+        )
+
+        # Buat file Excel simulasi di memori
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(["NPM", "Nama Mahasiswa", "Nilai", "Catatan Appeal"])
+        ws.append([mhs_valid.npm, mhs_valid.nama, 92.5, "Sesuai rubrik"])  # Valid
+        ws.append(["9999999999", "Mahasiswa Asing", 80, ""])               # NPM tidak terdaftar
+        ws.append([mhs_valid.npm, mhs_valid.nama, 150, ""])                # Nilai > 100
+
+        excel_buffer = BytesIO()
+        wb.save(excel_buffer)
+        excel_buffer.seek(0)
+        excel_buffer.name = "nilai_uts.xlsx"
+
+        response = self.client.post(
+            reverse('grades:impor_nilai_excel'),
+            {'quiz': quiz_uts.pk, 'file_excel': excel_buffer}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        # Baris valid tersimpan ke database
+        nilai_obj = NilaiQuiz.objects.get(mahasiswa=mhs_valid, quiz=quiz_uts)
+        self.assertEqual(float(nilai_obj.nilai), 92.5)
+        self.assertEqual(nilai_obj.catatan_appeal, "Sesuai rubrik")
+        # Pesan error untuk 2 baris tidak valid tampil di halaman
+        self.assertContains(response, "tidak terdaftar di kelas")
+        self.assertContains(response, "di luar rentang 0–100")

@@ -1,0 +1,60 @@
+{% extends 'grades/base_grades.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Impor Nilai dari Excel</h1>
+        <p>Unggah file Excel (.xlsx) untuk mengisi atau memperbarui nilai satu kelas sekaligus.</p>
+    </div>
+    <a href="{% url 'grades:daftar_nilai' %}" class="btn btn-secondary">← Kembali ke Daftar Nilai</a>
+</div>
+
+<div class="content-card" style="margin-bottom: 20px;">
+    <h3 style="margin-bottom: 8px;">1. Unduh Template Format Excel</h3>
+    <p style="font-size: 14px; color: #4b5563; margin-bottom: 12px;">
+        Pilih kelas untuk mengunduh file <code>.xlsx</code> yang sudah berisi daftar NPM dan Nama mahasiswa.
+        Kolom wajib: <strong>NPM</strong> (Kolom A), <strong>Nama Mahasiswa</strong> (Kolom B), <strong>Nilai</strong> (Kolom C, 0–100), dan <strong>Catatan Appeal</strong> (Kolom D, opsional).
+    </p>
+    <form method="get" action="{% url 'grades:unduh_template_excel' %}" class="filter-bar" style="margin-bottom: 0;">
+        <select name="kelas" class="form-input">
+            <option value="">-- Template Kosong --</option>
+            {% for kls in allowed_kelas %}
+                <option value="{{ kls.pk }}">{{ kls.nama_kelas }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary">Unduh Template (.xlsx)</button>
+    </form>
+</div>
+
+<div class="content-card">
+    <h3 style="margin-bottom: 14px;">2. Unggah File Nilai (.xlsx)</h3>
+
+    {% if error_rows %}
+        <div class="alert alert-error">
+            <strong>Beberapa baris gagal diimpor:</strong>
+            <ul style="margin: 8px 0 0 18px;">
+                {% for err in error_rows %}
+                    <li>{{ err }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="{{ form.quiz.id_for_label }}">{{ form.quiz.label }}</label>
+            {{ form.quiz }}
+            {% if form.quiz.errors %}<div class="error-text">{{ form.quiz.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.file_excel.id_for_label }}">{{ form.file_excel.label }}</label>
+            {{ form.file_excel }}
+            {% if form.file_excel.errors %}<div class="error-text">{{ form.file_excel.errors.0 }}</div>{% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary">Mulai Impor Nilai</button>
+    </form>
+</div>
+{% endblock %}

@@ -29,6 +29,7 @@
                 <tr>
                     <th>No.</th>
                     <th>Kelas</th>
+                    <th>Tipe</th>
                     <th>Nama Kuis</th>
                     <th>Tanggal</th>
                     <th>Aksi</th>
@@ -39,6 +40,7 @@
                 <tr>
                     <td>{{ forloop.counter }}</td>
                     <td>{{ qz.kelas.nama_kelas }}</td>
+                    <td><span class="status-badge success">{{ qz.get_tipe_display }}</span></td>
                     <td>{{ qz.judul }}</td>
                     <td>{{ qz.tanggal|default:"-" }}</td>
                     <td>
@@ -47,8 +49,8 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" style="text-align: center; color: #6b7280; padding: 24px;">
-                        Belum ada data kuis terdaftar.
+                    <td colspan="6" style="text-align: center; color: #6b7280; padding: 24px;">
+                        Belum ada data evaluasi terdaftar.
                     </td>
                 </tr>
                 {% endfor %}

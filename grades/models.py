@@ -37,17 +37,24 @@ class Mahasiswa(models.Model):
 
 
 class Quiz(models.Model):
-    # Terhubung ke Kelas karena setiap kelas memiliki jumlah dan soal kuis berbeda
+    TIPE_CHOICES = [
+        ('QUIZ', 'Quiz'),
+        ('UTS', 'UTS'),
+        ('UAS', 'UAS'),
+        ('LAB', 'Lab'),
+    ]
+
     kelas = models.ForeignKey(Kelas, on_delete=models.CASCADE, related_name="quizzes")
-    judul = models.CharField(max_length=50)  # Contoh: Quiz 1, Quiz 2
+    tipe = models.CharField(max_length=10, choices=TIPE_CHOICES, default='QUIZ')
+    judul = models.CharField(max_length=50)  # Contoh: Quiz 1, UTS, UAS, Lab 1
     tanggal = models.DateField(null=True, blank=True)
 
     class Meta:
-        unique_together = ("kelas", "judul")
+        unique_together = ("kelas", "tipe", "judul")
         ordering = ["id"]
 
     def __str__(self):
-        return f"{self.kelas.nama_kelas} - {self.judul}"
+        return f"{self.kelas.nama_kelas} - [{self.get_tipe_display()}] {self.judul}"
 
 
 class NilaiQuiz(models.Model):

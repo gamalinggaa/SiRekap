@@ -4,9 +4,12 @@
 <div class="page-header">
     <div>
         <h1>Kelola Nilai</h1>
-        <p>Pantau, cari, dan perbarui hasil nilai kuis mahasiswa.</p>
+        <p>Pantau, cari, dan perbarui hasil nilai evaluasi mahasiswa.</p>
     </div>
-    <a href="{% url 'grades:input_nilai' %}" class="btn btn-primary">+ Input Nilai Baru</a>
+    <div style="display: flex; gap: 8px;">
+        <a href="{% url 'grades:impor_nilai_excel' %}" class="btn btn-secondary">Impor Excel (.xlsx)</a>
+        <a href="{% url 'grades:input_nilai' %}" class="btn btn-primary">+ Input Nilai Baru</a>
+    </div>
 </div>
 
 <div class="admin-stats-grid">
@@ -63,7 +66,8 @@
                     <th>NPM</th>
                     <th>Nama Mahasiswa</th>
                     <th>Kelas</th>
-                    <th>Kuis</th>
+                    <th>Tipe</th>
+                    <th>Evaluasi</th>
                     <th>Nilai</th>
                     <th>Catatan Appeal</th>
                     <th>Aksi</th>
@@ -76,6 +80,7 @@
                     <td>{{ item.mahasiswa.npm }}</td>
                     <td>{{ item.mahasiswa.nama }}</td>
                     <td>{{ item.quiz.kelas.nama_kelas }}</td>
+                    <td><span class="status-badge success">{{ item.quiz.get_tipe_display }}</span></td>
                     <td>{{ item.quiz.judul }}</td>
                     <td><span class="grade-score">{{ item.nilai }}</span></td>
                     <td>{{ item.catatan_appeal|default:"-" }}</td>
@@ -85,8 +90,8 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="8" style="text-align: center; color: #6b7280; padding: 24px;">
-                        Belum ada data nilai yang ditemukan.
+                    <td colspan="9" style="text-align: center; color: #6b7280; padding: 24px;">
+                        Belum ada data nilai terdaftar.
                     </td>
                 </tr>
                 {% endfor %}

@@ -10,4 +10,6 @@ urlpatterns = [
     path('kuis/', views.daftar_kuis, name='daftar_kuis'),
     path('kuis/tambah/', views.tambah_kuis, name='tambah_kuis'),
     path('kuis/<int:pk>/edit/', views.edit_kuis, name='edit_kuis'),
+    path('nilai/impor/', views.impor_nilai_excel, name='impor_nilai_excel'),
+    path('nilai/template-excel/', views.unduh_template_excel, name='unduh_template_excel'),
 ]
