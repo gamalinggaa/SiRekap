@@ -1,0 +1,97 @@
+{% extends "accounts/base_accounts.html" %}
+{% load static %}
+
+{% block title %}Masuk — SiRekap Fasilkom UI{% endblock %}
+
+{% block auth_content %}
+<div class="sr-auth-center">
+  <div class="sr-auth-card">
+    <div class="csui-ribbon" aria-hidden="true"></div>
+    <div class="sr-auth-card-body">
+      <div class="d-flex flex-column align-items-center text-center mb-4">
+        <img src="{% static 'img/fasilkom-ui-color.png' %}" alt="Fakultas Ilmu Komputer Universitas Indonesia" class="csui-logo-auth mb-3">
+        <h1 class="h4 fw-bold mb-1">Masuk ke SiRekap</h1>
+        <p class="small text-muted mb-0">Portal rekapitulasi nilai kuis &amp; ujian Fasilkom UI</p>
+      </div>
+
+      {% if messages %}
+        <div aria-live="polite" class="mb-3">
+          {% for message in messages %}
+            <div class="sr-alert sr-alert-{{ message.tags }}" role="alert">
+              <span>{{ message }}</span>
+              <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+        {% if form.non_field_errors %}
+          <div class="sr-alert sr-alert-danger" role="alert">
+            <span>{% for error in form.non_field_errors %}{{ error }}{% endfor %}</span>
+          </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label for="{{ form.identifier.id_for_label }}" class="form-label">{{ form.identifier.label }}</label>
+          {{ form.identifier }}
+          {% if form.identifier.errors %}
+            <div class="text-danger small mt-1">{{ form.identifier.errors|join:", " }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="{{ form.password.id_for_label }}" class="form-label mb-0">{{ form.password.label }}</label>
+            <a href="{% url 'accounts:password_reset' %}" class="small text-decoration-none fw-medium" style="color: var(--csui-blue); font-size: 0.78rem;">
+              Lupa kata sandi?
+            </a>
+          </div>
+          {{ form.password }}
+          {% if form.password.errors %}
+            <div class="text-danger small mt-1">{{ form.password.errors|join:", " }}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-sr-primary w-100 py-2">Masuk</button>
+      </form>
+
+      <div class="text-center mt-4 pt-3 border-top small text-muted">
+        Belum punya akun?
+        <a href="{% url 'accounts:register' %}" class="fw-semibold text-decoration-none" style="color: var(--csui-blue);">Daftar akun baru</a>
+      </div>
+    </div>
+  </div>
+
+  {% if demo_accounts %}
+    <details class="sr-demo-details">
+      <summary>Gunakan akun demo untuk pengujian</summary>
+      <div class="sr-panel mt-2 p-3">
+        <div class="d-flex flex-wrap gap-1 justify-content-center mb-2">
+          {% for acc in demo_accounts %}
+            <button
+              type="button"
+              class="btn btn-sr-secondary btn-sm"
+              data-fill-target="#id_identifier"
+              data-fill-value="{{ acc.username }}"
+              data-fill-pass-target="#id_password"
+              data-fill-pass-value="{% if acc.username == 'admin' %}admin123{% else %}sirekap123{% endif %}"
+            >
+              <span translate="no">{{ acc.username }}</span>
+              <span class="text-muted">({{ acc.profile.role_label }})</span>
+            </button>
+          {% endfor %}
+        </div>
+        <div class="text-center text-muted" style="font-size: 0.74rem;">
+          Sandi demo: <code class="sr-mono">sirekap123</code>
+        </div>
+      </div>
+    </details>
+  {% endif %}
+
+  <p class="sr-auth-foot">SiRekap · Fakultas Ilmu Komputer Universitas Indonesia</p>
+</div>
+{% endblock %}

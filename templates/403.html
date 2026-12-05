@@ -1,0 +1,18 @@
+{% extends "accounts/base_accounts.html" %}
+
+{% block title %}Akses Ditolak (403) — SiRekap{% endblock %}
+
+{% block content %}
+<div class="sr-panel mx-auto my-5" style="max-width: 520px;">
+  <div class="sr-panel-body text-center p-5">
+    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 52px; height: 52px; background-color: var(--status-red-bg); color: var(--status-red-fg);">
+      <i class="bi bi-shield-lock fs-3" aria-hidden="true"></i>
+    </div>
+    <h1 class="h4 fw-bold mb-2">Akses Ditolak (403)</h1>
+    <p class="small text-muted mb-4">
+      {{ exception|default:"Anda tidak memiliki hak akses untuk membuka halaman ini." }}
+    </p>
+    <a href="{% url 'accounts:home_redirect' %}" class="btn btn-sr-primary btn-sm">Kembali ke Beranda</a>
+  </div>
+</div>
+{% endblock %}

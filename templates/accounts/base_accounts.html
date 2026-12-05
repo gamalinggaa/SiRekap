@@ -1,0 +1,200 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163269">
+  <title>{% block title %}SiRekap — Fasilkom UI{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'img/fasilkom-favicon.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/accounts.css' %}?v=1" rel="stylesheet">
+</head>
+<body class="{% if user.is_authenticated %}has-tabbar {% endif %}{% block body_class %}{% endblock %}">
+  {% if user.is_authenticated %}
+    <header class="csui-navbar">
+      <div class="csui-ribbon" aria-hidden="true"></div>
+      <nav class="csui-navbar-inner" aria-label="Navigasi utama">
+        <a href="{% url 'accounts:home_redirect' %}" class="csui-brand-link" translate="no">
+          <img src="{% static 'img/fasilkom-ui-color.png' %}" alt="Fakultas Ilmu Komputer Universitas Indonesia" class="csui-logo-nav">
+          <span class="csui-brand-divider d-none d-sm-inline-block" aria-hidden="true"></span>
+          <span class="csui-app-title d-none d-sm-inline-block">SiRekap</span>
+        </a>
+
+        <ul class="csui-nav-list d-none d-lg-flex">
+          {% if ACTIVE_MODE == 'admin' %}
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'overview' %}active{% endif %}" href="{% url 'admin_dashboard' %}">Beranda</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'users' %}active{% endif %}" href="{% url 'accounts:user_list' %}">Pengguna</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'classes' %}active{% endif %}" href="{% url 'grades:daftar_kuis' %}">Data Kuis</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'grades' %}active{% endif %}" href="{% url 'grades:daftar_nilai' %}">Daftar Nilai</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'profile' %}active{% endif %}" href="{% url 'accounts:profile' %}">Profil Saya</a></li>
+          {% elif ACTIVE_MODE == 'assistant' %}
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'overview' %}active{% endif %}" href="{% url 'admin_dashboard' %}">Beranda</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'classes' %}active{% endif %}" href="{% url 'grades:daftar_kuis' %}">Data Kuis</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'grades' %}active{% endif %}" href="{% url 'grades:daftar_nilai' %}">Daftar Nilai</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'import' %}active{% endif %}" href="{% url 'grades:impor_nilai_excel' %}">Impor Nilai</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'join_class' %}active{% endif %}" href="{% url 'accounts:join_class' %}">Kelas</a></li>
+          {% else %}
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'overview' %}active{% endif %}" href="{% url 'dashboard' %}">Beranda</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'history' %}active{% endif %}" href="{% url 'riwayat_nilai' %}">Riwayat Nilai</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'stats' %}active{% endif %}" href="{% url 'statistik' %}">Statistik</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'join_class' %}active{% endif %}" href="{% url 'accounts:join_class' %}">Kelas</a></li>
+            <li><a class="csui-nav-link {% if NAV_SECTION == 'profile' %}active{% endif %}" href="{% url 'accounts:profile' %}">Profil Saya</a></li>
+          {% endif %}
+        </ul>
+
+        <div class="csui-nav-actions">
+          {% if USER_PROFILE.is_dual_role %}
+            <div class="csui-mode-switch d-none d-md-inline-flex" role="group" aria-label="Ganti mode tampilan">
+              <a href="{% url 'accounts:switch_mode' 'assistant' %}" class="csui-mode-btn {% if ACTIVE_MODE == 'assistant' %}active{% endif %}">Asisten</a>
+              <a href="{% url 'accounts:switch_mode' 'student' %}" class="csui-mode-btn {% if ACTIVE_MODE == 'student' %}active{% endif %}">Mahasiswa</a>
+            </div>
+          {% endif %}
+
+          <div class="dropdown">
+            <button
+              type="button"
+              class="csui-user-trigger dropdown-toggle"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              aria-label="Menu akun {{ USER_PROFILE.display_name }}"
+            >
+              <span class="sr-avatar" aria-hidden="true">{{ USER_PROFILE.display_name|slice:":2"|upper }}</span>
+              <span class="d-none d-md-inline-block text-truncate" style="max-width: 120px;">{{ user.first_name|default:user.username }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2" style="min-width: 235px;">
+              <li class="px-3 py-2 border-bottom">
+                <div class="fw-semibold small">{{ USER_PROFILE.display_name }}</div>
+                <div class="small text-muted">
+                  {{ USER_PROFILE.role_label }}{% if USER_PROFILE.angkatan %} · Angkatan {{ USER_PROFILE.angkatan }}{% endif %}
+                </div>
+                {% if USER_PROFILE.npm %}
+                  <div class="small text-muted sr-mono" translate="no">{{ USER_PROFILE.npm }}</div>
+                {% endif %}
+              </li>
+              <li>
+                <a class="dropdown-item small py-2" href="{% url 'accounts:profile' %}">
+                  <i class="bi bi-person me-2 text-muted" aria-hidden="true"></i>Profil Saya
+                </a>
+              </li>
+              {% if not USER_PROFILE.is_admin_panel %}
+                <li>
+                  <a class="dropdown-item small py-2" href="{% url 'accounts:join_class' %}">
+                    <i class="bi bi-collection me-2 text-muted" aria-hidden="true"></i>Kelas
+                  </a>
+                </li>
+              {% endif %}
+              {% if USER_PROFILE.is_admin_panel %}
+                <li>
+                  <a class="dropdown-item small py-2" href="{% url 'accounts:user_list' %}">
+                    <i class="bi bi-people me-2 text-muted" aria-hidden="true"></i>Manajemen Pengguna
+                  </a>
+                </li>
+              {% endif %}
+              {% if USER_PROFILE.is_dual_role %}
+                <li>
+                  {% if ACTIVE_MODE == 'assistant' %}
+                    <a class="dropdown-item small py-2" href="{% url 'accounts:switch_mode' 'student' %}">
+                      <i class="bi bi-mortarboard me-2 text-muted" aria-hidden="true"></i>Beralih ke Mode Mahasiswa
+                    </a>
+                  {% else %}
+                    <a class="dropdown-item small py-2" href="{% url 'accounts:switch_mode' 'assistant' %}">
+                      <i class="bi bi-easel2 me-2 text-muted" aria-hidden="true"></i>Beralih ke Mode Asisten
+                    </a>
+                  {% endif %}
+                </li>
+              {% endif %}
+              <li><hr class="dropdown-divider my-1"></li>
+              <li>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item small py-2 text-danger">
+                    <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Keluar
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main-content" class="csui-main">
+      {% if messages %}
+        <div aria-live="polite" aria-atomic="true">
+          {% for message in messages %}
+            <div class="sr-alert sr-alert-{{ message.tags }}" role="alert">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi {% if 'success' in message.tags %}bi-check-circle-fill{% elif 'danger' in message.tags %}bi-exclamation-circle-fill{% elif 'warning' in message.tags %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %}" aria-hidden="true"></i>
+                <span>{{ message }}</span>
+              </div>
+              <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup notifikasi"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="csui-footer mt-auto">
+      <div class="csui-footer-inner">
+        <span><strong class="text-dark" translate="no">SiRekap</strong> — Fakultas Ilmu Komputer Universitas Indonesia</span>
+        <span>{{ SIREKAP_TEAM }}</span>
+      </div>
+    </footer>
+
+    <nav class="cs-tabbar d-lg-none" aria-label="Navigasi seluler">
+      {% if ACTIVE_MODE == 'admin' %}
+        <a href="{% url 'admin_dashboard' %}" class="cs-tab {% if NAV_SECTION == 'overview' %}is-active{% endif %}"><i class="bi bi-house" aria-hidden="true"></i><span>Beranda</span></a>
+        <a href="{% url 'accounts:user_list' %}" class="cs-tab {% if NAV_SECTION == 'users' %}is-active{% endif %}"><i class="bi bi-people" aria-hidden="true"></i><span>Pengguna</span></a>
+        <a href="{% url 'grades:daftar_nilai' %}" class="cs-tab {% if NAV_SECTION == 'grades' %}is-active{% endif %}"><i class="bi bi-journal-text" aria-hidden="true"></i><span>Nilai</span></a>
+        <a href="{% url 'accounts:profile' %}" class="cs-tab {% if NAV_SECTION == 'profile' %}is-active{% endif %}"><i class="bi bi-person" aria-hidden="true"></i><span>Profil</span></a>
+      {% elif ACTIVE_MODE == 'assistant' %}
+        <a href="{% url 'admin_dashboard' %}" class="cs-tab {% if NAV_SECTION == 'overview' %}is-active{% endif %}"><i class="bi bi-house" aria-hidden="true"></i><span>Beranda</span></a>
+        <a href="{% url 'grades:daftar_kuis' %}" class="cs-tab {% if NAV_SECTION == 'classes' %}is-active{% endif %}"><i class="bi bi-collection" aria-hidden="true"></i><span>Kuis</span></a>
+        <a href="{% url 'grades:daftar_nilai' %}" class="cs-tab {% if NAV_SECTION == 'grades' %}is-active{% endif %}"><i class="bi bi-journal-text" aria-hidden="true"></i><span>Nilai</span></a>
+        <a href="{% url 'accounts:profile' %}" class="cs-tab {% if NAV_SECTION == 'profile' %}is-active{% endif %}"><i class="bi bi-person" aria-hidden="true"></i><span>Profil</span></a>
+      {% else %}
+        <a href="{% url 'dashboard' %}" class="cs-tab {% if NAV_SECTION == 'overview' %}is-active{% endif %}"><i class="bi bi-house" aria-hidden="true"></i><span>Beranda</span></a>
+        <a href="{% url 'riwayat_nilai' %}" class="cs-tab {% if NAV_SECTION == 'history' %}is-active{% endif %}"><i class="bi bi-clock-history" aria-hidden="true"></i><span>Riwayat</span></a>
+        <a href="{% url 'accounts:join_class' %}" class="cs-tab {% if NAV_SECTION == 'join_class' %}is-active{% endif %}"><i class="bi bi-collection" aria-hidden="true"></i><span>Kelas</span></a>
+        <a href="{% url 'accounts:profile' %}" class="cs-tab {% if NAV_SECTION == 'profile' %}is-active{% endif %}"><i class="bi bi-person" aria-hidden="true"></i><span>Profil</span></a>
+      {% endif %}
+    </nav>
+
+    <div class="modal fade" id="srConfirmModal" tabindex="-1" aria-labelledby="srConfirmTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 430px;">
+        <div class="modal-content border-0 shadow" style="border-radius: 14px; overflow: hidden;">
+          <div class="modal-body p-4">
+            <div class="d-flex align-items-start gap-3">
+              <div class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0" style="width: 40px; height: 40px; background-color: var(--status-red-bg); color: var(--status-red-fg);">
+                <i class="bi bi-exclamation-triangle-fill fs-5" aria-hidden="true"></i>
+              </div>
+              <div class="min-w-0">
+                <h2 class="h6 fw-bold mb-1" id="srConfirmTitle">Konfirmasi Tindakan</h2>
+                <p class="small text-muted mb-0" id="srConfirmMessage">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+              </div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+              <button type="button" class="btn btn-sr-secondary btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+              <button type="button" class="btn btn-danger btn-sm px-3 fw-semibold" id="srConfirmProceed">Ya, Lanjutkan</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <main id="main-content">
+      {% block auth_content %}{% endblock %}
+    </main>
+  {% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'js/accounts.js' %}?v=1"></script>
+</body>
+</html>
