@@ -1,0 +1,40 @@
+{% extends 'grades/base_grades.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ judul_halaman }}</h1>
+        <p>Tambahkan atau perbarui jadwal serta judul kuis kelas.</p>
+    </div>
+</div>
+
+<div class="content-card" style="max-width: 600px;">
+    {% if form.non_field_errors %}
+        <div class="alert alert-error">
+            {% for err in form.non_field_errors %}
+                <div>{{ err }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    {% for error in field.errors %}
+                        <div class="error-text">{{ error }}</div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" class="btn btn-primary">Simpan Kuis</button>
+            <a href="{% url 'grades:daftar_kuis' %}" class="btn btn-secondary">Batal</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
