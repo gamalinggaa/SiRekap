@@ -1,1 +1,49 @@
 # SiRekap
+
+Sistem Rekapitulasi dan Pemantauan Nilai Kuis Mahasiswa (OKTO_Kelompok5 — DDP1 A).
+
+## Anggota Tim & Pembagian Modul
+
+1. **Gama Lingga Mahardhika** (`@gamalinggaa` · NPM `2606887784`) — **Authentication & User Management** (`accounts`)
+2. **Rafi Kusuma Purwanto** (`@fikusuma` · NPM `2606748843`) — **Quiz & Grade Management** (`grades`)
+3. **Rheisya Andhini Saswanto** (`@rheisyaand` · NPM `2606806875`) — **Dashboard & Data Management** (`dashboard`)
+
+## Fitur Utama
+
+### Authentication & User Management (`accounts`)
+- **Login Terpadu**: Masuk menggunakan NPM, username, atau email (`accounts:login`).
+- **Registrasi 2 Peran**:
+  - **Mahasiswa**: Pendaftaran mandiri dengan opsi kode kelas serta penautan otomatis data nilai pra-registrasi berdasarkan NPM.
+  - **Asisten Dosen**: Wajib memverifikasi kode undangan asisten resmi per kelas (`ClassInviteCode.assistant_invite_code`).
+- **RBAC & Mode Ganda**: Dekorator `@mahasiswa_required`, `@asisten_required`, dan `@admin_required`, termasuk pengalih mode aktif (**Mahasiswa** / **Asisten**) bagi asisten yang juga mengambil mata kuliah lain (anti-self-grading).
+- **Kelas & Profil**: Halaman gabung/keluar kelas (`accounts:join_class`, `accounts:leave_class`), edit profil dengan proteksi mass-assignment, dan ubah kata sandi (`accounts:profile`).
+- **Manajemen Pengguna (Admin)**: Daftar pengguna, filter peran/status, tambah pengguna, edit pengguna, dan aktif/nonaktifkan akun dengan proteksi akun sendiri (`accounts:user_list`).
+- **Reset Kata Sandi & Keamanan**: Alur lupa kata sandi berbasis token kriptografis Django (`accounts:password_reset`), logout aman berbasis `POST`, serta `SecurityHeadersMiddleware` (`Content-Security-Policy`, `Permissions-Policy`, `Cache-Control`).
+
+### Quiz & Grade Management (`grades`)
+- Pengelolaan mata kuliah, kelas, daftar kuis/asesmen, input & appeal nilai, serta impor/ekspor Excel (`.xlsx`).
+
+### Dashboard & Data Management (`dashboard`)
+- Dashboard Mahasiswa (beranda, riwayat nilai, statistik, pengumuman) dan Panel Administrator/Asisten.
+
+## Cara Menjalankan di Lokal
+
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
+
+pip install -r requirements.txt
+copy .env.example .env
+python manage.py migrate
+python manage.py seed_auth_demo
+python manage.py runserver
+```
+
+## Pengujian Otomatis
+
+```bash
+python manage.py test -v 2
+```

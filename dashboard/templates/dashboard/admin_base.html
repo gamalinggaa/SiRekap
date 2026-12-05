@@ -60,20 +60,47 @@
                 Pengumuman
             </a>
 
+            <a href="{% url 'grades:daftar_nilai' %}" class="admin-menu-item">
+                <span>▤</span>
+                Input &amp; Impor Nilai
+            </a>
+
+            {% if USER_PROFILE.is_admin_panel %}
+            <a href="{% url 'accounts:user_list' %}" class="admin-menu-item {% if NAV_SECTION == 'users' %}active{% endif %}">
+                <span>👥</span>
+                Manajemen Pengguna
+            </a>
+            {% endif %}
+
+            <a href="{% url 'accounts:profile' %}" class="admin-menu-item {% if NAV_SECTION == 'profile' %}active{% endif %}">
+                <span>⚙</span>
+                Profil Akun
+            </a>
+
+            {% if USER_PROFILE.is_dual_role %}
+            <a href="{% url 'accounts:switch_mode' 'student' %}" class="admin-menu-item">
+                <span>⇄</span>
+                Mode Mahasiswa
+            </a>
+            {% endif %}
+
         </nav>
 
         <div class="admin-sidebar-bottom">
             <div class="admin-profile">
-                <div class="admin-avatar">A</div>
+                <div class="admin-avatar">{{ USER_PROFILE.display_name|slice:":1"|upper|default:"A" }}</div>
                 <div>
-                    <strong>Administrator</strong>
-                    <span>Admin SiRekap</span>
+                    <strong>{{ USER_PROFILE.display_name|default:"Administrator" }}</strong>
+                    <span>{{ USER_PROFILE.role_label|default:"Admin SiRekap" }}</span>
                 </div>
             </div>
 
-            <a href="#" class="admin-logout">
-                <span>↪</span> Keluar
-            </a>
+            <form method="post" action="{% url 'accounts:logout' %}" class="logout-inline-form">
+                {% csrf_token %}
+                <button type="submit" class="admin-logout logout-form-btn">
+                    <span>↪</span> Keluar
+                </button>
+            </form>
         </div>
 
     </aside>
@@ -89,7 +116,7 @@
 
             <div class="admin-topbar-right">
                 <span class="admin-status-dot"></span>
-                <span>Admin</span>
+                <span>{{ USER_PROFILE.role_label|default:"Admin" }}</span>
             </div>
         </header>
 
