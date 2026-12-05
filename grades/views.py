@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q, Avg
+from accounts.decorators import asisten_required
 from .models import Kelas, Mahasiswa, Quiz, NilaiQuiz
 from decimal import Decimal, InvalidOperation
 import openpyxl
@@ -17,7 +17,7 @@ def get_allowed_kelas(user):
 
 # --- PENGELOLAAN DATA KUIS ---
 
-@login_required(login_url='/admin/login/')
+@asisten_required
 def daftar_kuis(request):
     allowed_kelas = get_allowed_kelas(request.user)
     quizzes = Quiz.objects.filter(kelas__in=allowed_kelas).select_related('kelas', 'kelas__mata_kuliah')
@@ -34,7 +34,7 @@ def daftar_kuis(request):
     return render(request, 'grades/daftar_kuis.html', context)
 
 
-@login_required(login_url='/admin/login/')
+@asisten_required
 def tambah_kuis(request):
     if request.method == 'POST':
         form = QuizForm(request.POST, user=request.user)
@@ -51,7 +51,7 @@ def tambah_kuis(request):
     })
 
 
-@login_required(login_url='/admin/login/')
+@asisten_required
 def edit_kuis(request, pk):
     allowed_kelas = get_allowed_kelas(request.user)
     quiz = get_object_or_404(Quiz, pk=pk, kelas__in=allowed_kelas)
@@ -73,7 +73,7 @@ def edit_kuis(request, pk):
 
 # --- INPUT, EDIT (APPEAL), & PENCARIAN NILAI ---
 
-@login_required(login_url='/admin/login/')
+@asisten_required
 def daftar_nilai(request):
     allowed_kelas = get_allowed_kelas(request.user)
     nilai_list = NilaiQuiz.objects.filter(
@@ -110,7 +110,7 @@ def daftar_nilai(request):
     return render(request, 'grades/daftar_nilai.html', context)
 
 
-@login_required(login_url='/admin/login/')
+@asisten_required
 def input_nilai(request):
     if request.method == 'POST':
         form = NilaiQuizForm(request.POST, user=request.user)
@@ -127,7 +127,7 @@ def input_nilai(request):
     })
 
 
-@login_required(login_url='/admin/login/')
+@asisten_required
 def edit_nilai(request, pk):
     allowed_kelas = get_allowed_kelas(request.user)
     nilai_obj = get_object_or_404(NilaiQuiz, pk=pk, quiz__kelas__in=allowed_kelas)
@@ -152,7 +152,7 @@ from django.http import HttpResponse
 from .forms import QuizForm, NilaiQuizForm, ImportExcelForm
 
 
-@login_required
+@asisten_required
 def unduh_template_excel(request):
     allowed_kelas = get_allowed_kelas(request.user)
     kelas_id = request.GET.get('kelas')
@@ -185,7 +185,7 @@ def unduh_template_excel(request):
     return response
 
 
-@login_required
+@asisten_required
 def impor_nilai_excel(request):
     allowed_kelas = get_allowed_kelas(request.user)
     form = ImportExcelForm(request.POST or None, request.FILES or None, allowed_kelas=allowed_kelas)

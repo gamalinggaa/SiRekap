@@ -1,0 +1,198 @@
+{% extends "accounts/base_accounts.html" %}
+
+{% block title %}Profil Saya — SiRekap{% endblock %}
+
+{% block content %}
+<div class="sr-page-header">
+  <div>
+    <h1 class="sr-page-title">Profil Saya</h1>
+    <p class="sr-page-subtitle">Kelola identitas akun, informasi akademik, dan keamanan kata sandi Anda.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <section class="sr-panel">
+      <div class="sr-panel-header">
+        <div class="d-flex align-items-center gap-3">
+          <span class="sr-avatar" style="width:42px;height:42px;font-size:0.95rem;" aria-hidden="true">
+            {{ profile.display_name|slice:":2"|upper }}
+          </span>
+          <div>
+            <h2 class="sr-section-title">{{ profile.display_name }}</h2>
+            <div class="small text-muted">{{ profile.role_label }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sr-panel-body">
+        <dl class="row small mb-4">
+          <dt class="col-5 text-muted fw-medium py-1">NPM / NIP</dt>
+          <dd class="col-7 sr-mono py-1 mb-0" translate="no">{{ profile.npm|default:"—" }}</dd>
+
+          <dt class="col-5 text-muted fw-medium py-1">Username</dt>
+          <dd class="col-7 sr-mono py-1 mb-0" translate="no">{{ user.username }}</dd>
+
+          <dt class="col-5 text-muted fw-medium py-1">Email</dt>
+          <dd class="col-7 py-1 mb-0 text-truncate">{{ user.email|default:"—" }}</dd>
+
+          <dt class="col-5 text-muted fw-medium py-1">Program Studi</dt>
+          <dd class="col-7 py-1 mb-0">{{ profile.program_studi|default:"—" }}</dd>
+
+          <dt class="col-5 text-muted fw-medium py-1">Angkatan</dt>
+          <dd class="col-7 sr-num py-1 mb-0">{% if profile.angkatan %}{{ profile.angkatan }}{% else %}—{% endif %}</dd>
+        </dl>
+
+        {% if profile.has_assistant_access %}
+          <div class="border-top pt-3 {% if profile.has_student_access %}mb-3{% endif %}">
+            <h3 class="sr-section-title mb-2">Kelas yang Diampu (Asisten)</h3>
+            {% if assisted_classes %}
+              <div class="d-flex flex-column gap-2">
+                {% for cls in assisted_classes %}
+                  <div class="d-flex justify-content-between align-items-center py-2 {% if not forloop.last %}border-bottom{% endif %}">
+                    <div>
+                      <div class="fw-medium small">{{ cls.nama_kelas }} — {{ cls.mata_kuliah.nama }}</div>
+                      <div class="small text-muted sr-mono" translate="no">{{ cls.mata_kuliah.kode }}</div>
+                    </div>
+                    <a href="{% url 'grades:daftar_kuis' %}?kelas={{ cls.id }}" class="btn btn-sr-secondary btn-sm">Buka</a>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="small text-muted mb-0">Belum mengampu kelas mana pun.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if profile.has_student_access %}
+          <div class="border-top pt-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h3 class="sr-section-title">
+                {% if profile.is_dual_role %}Kelas yang Diikuti (Mahasiswa){% else %}Kelas yang Diikuti{% endif %}
+              </h3>
+              {% if not profile.is_admin_panel %}
+                <a href="{% url 'accounts:join_class' %}" class="small fw-semibold text-decoration-none" style="color: var(--csui-blue);">Kelola Kelas <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+              {% endif %}
+            </div>
+            {% if enrolled_records %}
+              <div class="d-flex flex-column gap-2">
+                {% for mhs in enrolled_records %}
+                  <div class="d-flex justify-content-between align-items-center py-2 {% if not forloop.last %}border-bottom{% endif %}">
+                    <div>
+                      <div class="fw-medium small">{{ mhs.kelas.nama_kelas }} — {{ mhs.kelas.mata_kuliah.nama }}</div>
+                      <div class="small text-muted sr-mono" translate="no">{{ mhs.kelas.mata_kuliah.kode }} · NPM {{ mhs.npm }}</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                      <a href="{% url 'dashboard' %}" class="btn btn-sr-secondary btn-sm">Beranda</a>
+                      <form
+                        method="post"
+                        action="{% url 'accounts:leave_class' mhs.kelas.id %}"
+                        class="d-inline m-0"
+                        data-confirm="Yakin ingin keluar dari kelas {{ mhs.kelas.nama_kelas }}? Riwayat nilai Anda tetap aman dan Anda dapat bergabung kembali menggunakan kode kelas."
+                        data-confirm-title="Keluar dari Kelas {{ mhs.kelas.nama_kelas }}?"
+                        data-confirm-btn="Ya, Keluar Kelas"
+                      >
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="profile">
+                        <button type="submit" class="btn btn-sr-ghost-danger btn-sm" aria-label="Keluar dari kelas {{ mhs.kelas.nama_kelas }}" title="Keluar dari kelas">
+                          <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="small text-muted mb-0">Belum terdaftar pada kelas mana pun.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-7">
+    <section class="sr-panel mb-4">
+      <div class="sr-panel-header">
+        <div>
+          <h2 class="sr-section-title">Perbarui Profil</h2>
+          <p class="sr-section-sub">Peran akademik dan NPM dikelola oleh sistem untuk menjaga keabsahan data nilai.</p>
+        </div>
+      </div>
+      <div class="sr-panel-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_profile">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="{{ form.first_name.id_for_label }}" class="form-label">{{ form.first_name.label }}</label>
+              {{ form.first_name }}
+              {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.last_name.id_for_label }}" class="form-label">{{ form.last_name.label }}</label>
+              {{ form.last_name }}
+              {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.email.id_for_label }}" class="form-label">{{ form.email.label }}</label>
+              {{ form.email }}
+              {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.program_studi.id_for_label }}" class="form-label">{{ form.program_studi.label }}</label>
+              {{ form.program_studi }}
+              {% if form.program_studi.errors %}<div class="text-danger small mt-1">{{ form.program_studi.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label for="{{ form.bio.id_for_label }}" class="form-label">{{ form.bio.label }}</label>
+              {{ form.bio }}
+              {% if form.bio.errors %}<div class="text-danger small mt-1">{{ form.bio.errors|join:", " }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+            <button type="submit" class="btn btn-sr-primary">Simpan Perubahan</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="sr-panel">
+      <div class="sr-panel-header">
+        <div>
+          <h2 class="sr-section-title">Ubah Kata Sandi</h2>
+          <p class="sr-section-sub">Gunakan kata sandi yang kuat (minimal 8 karakter) agar akun Anda tetap aman.</p>
+        </div>
+      </div>
+      <div class="sr-panel-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="change_password">
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="{{ password_form.old_password.id_for_label }}" class="form-label">{{ password_form.old_password.label }}</label>
+              {{ password_form.old_password }}
+              {% if password_form.old_password.errors %}<div class="text-danger small mt-1">{{ password_form.old_password.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ password_form.new_password1.id_for_label }}" class="form-label">{{ password_form.new_password1.label }}</label>
+              {{ password_form.new_password1 }}
+              {% if password_form.new_password1.errors %}<div class="text-danger small mt-1">{{ password_form.new_password1.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ password_form.new_password2.id_for_label }}" class="form-label">{{ password_form.new_password2.label }}</label>
+              {{ password_form.new_password2 }}
+              {% if password_form.new_password2.errors %}<div class="text-danger small mt-1">{{ password_form.new_password2.errors|join:", " }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+            <button type="submit" class="btn btn-sr-secondary">Perbarui Kata Sandi</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1290,3 +1290,28 @@ a {
         margin-left: 58px;
     }
 }
+
+.logout-inline-form {
+    margin: 0;
+    padding: 0;
+}
+
+.logout-form-btn {
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logout-form-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+

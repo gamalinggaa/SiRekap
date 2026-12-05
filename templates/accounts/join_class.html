@@ -1,0 +1,159 @@
+{% extends "accounts/base_accounts.html" %}
+
+{% block title %}Kelas — SiRekap{% endblock %}
+
+{% block content %}
+<div class="sr-page-header">
+  <div>
+    <h1 class="sr-page-title">Kelas</h1>
+    <p class="sr-page-subtitle">
+      Kelola daftar kelas Anda atau bergabung menggunakan kode kelas dari asisten dosen.
+    </p>
+  </div>
+</div>
+
+<section class="csui-highlight-card mb-4">
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-7">
+      <h2 class="sr-section-title mb-1">Gabung dengan Kode Kelas</h2>
+      <p class="small text-muted mb-3">
+        Contoh format kode kelas: <code class="sr-mono">DDP1A-2026</code> atau <code class="sr-mono">BASDATA-2026</code>.
+      </p>
+      <form method="post" class="d-flex flex-wrap gap-2">
+        {% csrf_token %}
+        <div class="flex-grow-1" style="min-width: 220px;">
+          <label for="{{ form.code.id_for_label }}" class="visually-hidden">{{ form.code.label }}</label>
+          {{ form.code }}
+        </div>
+        <button type="submit" class="btn btn-sr-primary text-nowrap">
+          <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Gabung Kelas
+        </button>
+      </form>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="p-3 rounded-3 border bg-white">
+        <div class="small fw-semibold mb-1" style="color: var(--csui-blue);">Sinkronisasi NPM Otomatis</div>
+        <p class="small text-muted mb-0">
+          Jika asisten telah mencatat NPM Anda{% if USER_PROFILE.npm %} (<span class="sr-mono" translate="no">{{ USER_PROFILE.npm }}</span>){% endif %} ke dalam kelas, akun Anda akan tertaut otomatis saat masuk.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sr-toolbar">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-9">
+      <label for="classCatalogSearch" class="form-label">Cari Kelas Aktif di Fasilkom UI</label>
+      <input
+        id="classCatalogSearch"
+        type="text"
+        name="q"
+        value="{{ query }}"
+        class="form-control"
+        placeholder="Cari kode MK, nama kelas, atau mata kuliah…"
+      >
+    </div>
+    <div class="col-md-3 d-flex gap-1">
+      <button type="submit" class="btn btn-sr-primary flex-grow-1">Cari</button>
+      <a href="{% url 'accounts:join_class' %}" class="btn btn-sr-secondary" aria-label="Reset pencarian" title="Reset">
+        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+      </a>
+    </div>
+  </form>
+</div>
+
+<section class="sr-panel">
+  <div class="sr-panel-header">
+    <div>
+      <h2 class="sr-section-title">Daftar Kelas Fasilkom UI ({{ catalog_rows|length }})</h2>
+      <p class="sr-section-sub">Lihat kelas yang tersedia lalu minta kode kelas ke asisten dosen pengampu untuk bergabung.</p>
+    </div>
+  </div>
+
+  {% if catalog_rows %}
+    <div class="table-responsive">
+      <table class="table table-ledger">
+        <thead>
+          <tr>
+            <th>Kelas &amp; Mata Kuliah</th>
+            <th class="text-end sr-num d-none d-md-table-cell">Peserta</th>
+            <th class="text-end">Status Anda</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in catalog_rows %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ row.kelas.nama_kelas }} — {{ row.kelas.mata_kuliah.nama }}</div>
+                <div class="small text-muted sr-mono" translate="no">{{ row.kelas.mata_kuliah.kode }}</div>
+              </td>
+              <td class="text-end sr-num text-muted d-none d-md-table-cell">{{ row.kelas.student_count }}</td>
+              <td class="text-end text-nowrap">
+                {% if row.relation == 'assistant' %}
+                  <a href="{% url 'grades:daftar_kuis' %}?kelas={{ row.kelas.id }}" class="sr-tag sr-tag-blue text-decoration-none">
+                    Anda Pengampu
+                  </a>
+                {% elif row.relation == 'student' %}
+                  <div class="d-inline-flex align-items-center gap-2">
+                    <a href="{% url 'dashboard' %}" class="sr-tag sr-tag-green text-decoration-none">
+                      Sudah Terdaftar
+                    </a>
+                    <form
+                      method="post"
+                      action="{% url 'accounts:leave_class' row.kelas.id %}"
+                      class="d-inline m-0"
+                      data-confirm="Yakin ingin keluar dari kelas {{ row.kelas.nama_kelas }}? Data nilai Anda tetap tersimpan dengan aman."
+                      data-confirm-title="Keluar dari Kelas {{ row.kelas.nama_kelas }}?"
+                      data-confirm-btn="Ya, Keluar Kelas"
+                    >
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="join_class">
+                      <button type="submit" class="btn btn-sr-ghost-danger btn-sm">Keluar</button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="sr-tag sr-tag-neutral">Perlu Kode Kelas</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="sr-panel-body text-center py-5 text-muted small">
+      Tidak ada kelas yang cocok dengan kata kunci pencarian Anda.
+    </div>
+  {% endif %}
+</section>
+
+{% if demo_codes %}
+  <details class="sr-demo-details mx-auto">
+    <summary>Lihat kode kelas demo untuk pengujian lokal</summary>
+    <div class="sr-panel mt-2 p-3">
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead>
+            <tr>
+              <th>Kelas</th>
+              <th>Kode Mahasiswa</th>
+              {% if USER_PROFILE.is_asisten_dosen %}<th>Kode Asisten</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in demo_codes %}
+              <tr>
+                <td class="fw-medium">{{ c.kelas.nama_kelas }}</td>
+                <td class="sr-mono">{{ c.join_code }}</td>
+                {% if USER_PROFILE.is_asisten_dosen %}<td class="sr-mono">{{ c.assistant_invite_code }}</td>{% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+{% endif %}
+{% endblock %}

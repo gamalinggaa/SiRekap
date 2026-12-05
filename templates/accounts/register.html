@@ -1,0 +1,159 @@
+{% extends "accounts/base_accounts.html" %}
+{% load static %}
+
+{% block title %}Daftar Akun — SiRekap Fasilkom UI{% endblock %}
+
+{% block auth_content %}
+<div class="sr-auth-center">
+  <div class="sr-auth-card sr-auth-card-wide">
+    <div class="csui-ribbon" aria-hidden="true"></div>
+    <div class="sr-auth-card-body">
+      <div class="d-flex flex-column align-items-center text-center mb-4">
+        <img src="{% static 'img/fasilkom-ui-color.png' %}" alt="Fakultas Ilmu Komputer Universitas Indonesia" class="csui-logo-auth mb-3">
+        <h1 class="h4 fw-bold mb-1">Buat Akun SiRekap</h1>
+        <p class="small text-muted mb-0">Pilih peran sesuai status akademik Anda di Fasilkom UI</p>
+      </div>
+
+      <div class="csui-role-tabs" role="tablist" aria-label="Pilih peran pendaftaran">
+        <button
+          type="button"
+          role="tab"
+          class="csui-role-tab {% if active_tab != 'asisten_dosen' %}active{% endif %}"
+          data-role-tab="mahasiswa"
+          aria-selected="{% if active_tab != 'asisten_dosen' %}true{% else %}false{% endif %}"
+        >
+          Mahasiswa
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="csui-role-tab {% if active_tab == 'asisten_dosen' %}active{% endif %}"
+          data-role-tab="asisten_dosen"
+          aria-selected="{% if active_tab == 'asisten_dosen' %}true{% else %}false{% endif %}"
+        >
+          Asisten Dosen
+        </button>
+      </div>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.account_type }}
+
+        {% if form.non_field_errors %}
+          <div class="sr-alert sr-alert-danger" role="alert">
+            <span>{{ form.non_field_errors|join:", " }}</span>
+          </div>
+        {% endif %}
+
+        <div id="registerAssistantCodeGroup" class="mb-3 {% if active_tab != 'asisten_dosen' %}d-none{% endif %}">
+          <div class="p-3 rounded-3 mb-3 small" style="background-color: var(--csui-blue-soft); color: var(--csui-blue); border: 1px solid #d5e0f4;">
+            Pendaftaran Asisten Dosen memerlukan <strong>Kode Verifikasi Asisten</strong> dari Admin atau Dosen pengampu agar hak akses kelas tetap terjaga.
+          </div>
+          <label for="{{ form.invite_code.id_for_label }}" class="form-label">{{ form.invite_code.label }}</label>
+          {{ form.invite_code }}
+          {% if form.invite_code.errors %}<div class="text-danger small mt-1">{{ form.invite_code.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ form.full_name.id_for_label }}" class="form-label">{{ form.full_name.label }}</label>
+          {{ form.full_name }}
+          {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label for="{{ form.npm.id_for_label }}" class="form-label">{{ form.npm.label }}</label>
+            {{ form.npm }}
+            {% if form.npm.errors %}<div class="text-danger small mt-1">{{ form.npm.errors|join:", " }}</div>{% endif %}
+          </div>
+          <div class="col-sm-6">
+            <label for="{{ form.username.id_for_label }}" class="form-label">{{ form.username.label }}</label>
+            {{ form.username }}
+            {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors|join:", " }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label for="{{ form.email.id_for_label }}" class="form-label">{{ form.email.label }}</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|join:", " }}</div>{% endif %}
+          </div>
+          <div class="col-sm-6">
+            <label for="{{ form.program_studi.id_for_label }}" class="form-label">{{ form.program_studi.label }}</label>
+            {{ form.program_studi }}
+          </div>
+        </div>
+
+        <div id="registerStudentCodeGroup" class="mb-3 {% if active_tab == 'asisten_dosen' %}d-none{% endif %}">
+          <label for="{{ form.class_code.id_for_label }}" class="form-label">{{ form.class_code.label }}</label>
+          {{ form.class_code }}
+          <div class="form-text">
+            Opsional — jika NPM Anda sudah terdaftar pada kelas oleh asisten, akun otomatis terhubung.
+          </div>
+          {% if form.class_code.errors %}<div class="text-danger small mt-1">{{ form.class_code.errors|join:", " }}</div>{% endif %}
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <label for="{{ form.password1.id_for_label }}" class="form-label">{{ form.password1.label }}</label>
+            {{ form.password1 }}
+            {% if form.password1.errors %}<div class="text-danger small mt-1">{{ form.password1.errors|join:", " }}</div>{% endif %}
+          </div>
+          <div class="col-sm-6">
+            <label for="{{ form.password2.id_for_label }}" class="form-label">{{ form.password2.label }}</label>
+            {{ form.password2 }}
+            {% if form.password2.errors %}<div class="text-danger small mt-1">{{ form.password2.errors|join:", " }}</div>{% endif %}
+          </div>
+        </div>
+
+        <button id="registerSubmitBtn" type="submit" class="btn btn-sr-primary w-100 py-2">
+          Daftar sebagai Mahasiswa
+        </button>
+      </form>
+
+      <div class="text-center mt-4 pt-3 border-top small text-muted">
+        Sudah punya akun?
+        <a href="{% url 'accounts:login' %}" class="fw-semibold text-decoration-none" style="color: var(--csui-blue);">Masuk di sini</a>
+      </div>
+    </div>
+  </div>
+
+  {% if demo_codes or demo_roster_npm %}
+    <details class="sr-demo-details">
+      <summary>Lihat kode kelas &amp; NPM demo pengujian</summary>
+      <div class="sr-panel mt-2 p-3">
+        {% if demo_roster_npm %}
+          <div class="p-2 px-3 rounded-3 mb-3 small" style="background-color: var(--status-green-bg); color: var(--status-green-fg); border: 1px solid var(--status-green-bd);">
+            <strong>Uji Tautan Otomatis:</strong> Daftar Mahasiswa dengan NPM <code class="sr-mono fw-semibold">{{ demo_roster_npm }}</code> (tanpa kode kelas) untuk langsung terhubung ke kelasnya.
+          </div>
+        {% endif %}
+        {% if demo_codes %}
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 small">
+              <thead>
+                <tr>
+                  <th>Kelas</th>
+                  <th>Kode Mahasiswa</th>
+                  <th>Kode Asisten</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in demo_codes %}
+                  <tr>
+                    <td class="fw-medium">{{ c.kelas.nama_kelas }}</td>
+                    <td class="sr-mono">{{ c.join_code }}</td>
+                    <td class="sr-mono">{{ c.assistant_invite_code }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </div>
+    </details>
+  {% endif %}
+
+  <p class="sr-auth-foot">SiRekap · Fakultas Ilmu Komputer Universitas Indonesia</p>
+</div>
+{% endblock %}

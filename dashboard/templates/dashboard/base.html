@@ -25,11 +25,18 @@
                 <a href="{% url 'riwayat_nilai' %}" class="menu-item {% if request.resolver_match.url_name == 'riwayat_nilai' %}active{% endif %}">▤ Riwayat Nilai</a>
                 <a href="{% url 'statistik' %}" class="menu-item {% if request.resolver_match.url_name == 'statistik' %}active{% endif %}">▥ Statistik</a>
                 <a href="{% url 'pengumuman' %}" class="menu-item {% if request.resolver_match.url_name == 'pengumuman' %}active{% endif %}">♧ Pengumuman</a>
+                <a href="{% url 'accounts:join_class' %}" class="menu-item {% if NAV_SECTION == 'join_class' %}active{% endif %}">+ Gabung Kelas</a>
+                {% if USER_PROFILE.is_dual_role %}
+                <a href="{% url 'accounts:switch_mode' 'assistant' %}" class="menu-item">⇄ Mode Asisten</a>
+                {% endif %}
             </nav>
 
             <div class="sidebar-bottom">
-                <a href="#">⚙ Pengaturan</a>
-                <a href="#">↪ Keluar</a>
+                <a href="{% url 'accounts:profile' %}">⚙ Pengaturan</a>
+                <form method="post" action="{% url 'accounts:logout' %}" class="logout-inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-form-btn">↪ Keluar</button>
+                </form>
             </div>
         </aside>
 
@@ -39,8 +46,8 @@
             <header class="topbar">
                 <div></div>
                 <div class="user-info">
-                    <span>Mahasiswa</span>
-                    <div class="user-avatar">M</div>
+                    <span>{{ USER_PROFILE.display_name|default:"Mahasiswa" }}</span>
+                    <div class="user-avatar">{{ USER_PROFILE.display_name|slice:":1"|upper|default:"M" }}</div>
                 </div>
             </header>
 
