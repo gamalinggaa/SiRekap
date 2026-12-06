@@ -76,8 +76,7 @@ def login_view(request):
         user = form.get_user()
         login(request, user)
         profile = get_user_profile(user)
-        already_linked = Mahasiswa.objects.filter(user=user).exists()
-        newly_linked = None if already_linked else link_existing_mahasiswa(user, profile)
+        newly_linked = link_existing_mahasiswa(user, profile)
         if newly_linked is not None:
             messages.success(
                 request,
