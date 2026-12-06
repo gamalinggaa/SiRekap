@@ -392,6 +392,13 @@ def profile_view(request):
         Mahasiswa.objects.filter(user=request.user).select_related("kelas__mata_kuliah")
     )
 
+    is_admin_mode = (
+        profile.is_admin_panel
+        or (profile.is_dual_role and request.session.get("active_mode") != "student")
+        or (profile.is_asisten_dosen and not profile.is_dual_role)
+    )
+    base_template = "dashboard/admin_base.html" if is_admin_mode else "dashboard/base.html"
+
     return render(
         request,
         "accounts/profile.html",
@@ -401,6 +408,7 @@ def profile_view(request):
             "password_form": password_form,
             "assisted_classes": assisted_classes,
             "enrolled_records": enrolled_records,
+            "base_template": base_template,
         },
     )
 

@@ -41,14 +41,14 @@
                 Data Mahasiswa
             </a>
 
-            <a href="{% url 'data_kuis' %}"
-                class="admin-menu-item {% if request.resolver_match.url_name == 'data_kuis' %}active{% endif %}">
+            <a href="{% url 'grades:daftar_kuis' %}"
+            class="admin-menu-item {% if request.resolver_match.url_name in 'daftar_kuis tambah_kuis edit_kuis' %}active{% endif %}">
                 <span>📝</span>
                 Data Kuis
             </a>
 
-            <a href="{% url 'kelola_nilai' %}"
-            class="admin-menu-item {% if request.resolver_match.url_name == 'kelola_nilai' %}active{% endif %}">
+            <a href="{% url 'grades:daftar_nilai' %}"
+            class="admin-menu-item {% if request.resolver_match.url_name in 'daftar_nilai input_nilai edit_nilai' %}active{% endif %}">
                 <span>📊</span>
                 Kelola Nilai
             </a>
@@ -60,7 +60,8 @@
                 Pengumuman
             </a>
 
-            <a href="{% url 'grades:daftar_nilai' %}" class="admin-menu-item">
+            <a href="{% url 'grades:impor_nilai_excel' %}"
+            class="admin-menu-item {% if request.resolver_match.url_name == 'impor_nilai_excel' %}active{% endif %}">
                 <span>▤</span>
                 Input &amp; Impor Nilai
             </a>

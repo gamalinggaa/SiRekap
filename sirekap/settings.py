@@ -34,7 +34,7 @@ DEMO_MODE = _env_bool("SIREKAP_DEMO_MODE", DEBUG)
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,testserver").split(",")
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,testserver,.pythonanywhere.com").split(",")
     if host.strip()
 ]
 

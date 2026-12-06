@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.db.models import Q, Avg
 from accounts.decorators import asisten_required
+from accounts.models import get_user_profile
 from .models import Kelas, Mahasiswa, Quiz, NilaiQuiz
 from decimal import Decimal, InvalidOperation
 import openpyxl
@@ -9,8 +10,8 @@ from django.http import HttpResponse
 from .forms import QuizForm, NilaiQuizForm, ImportExcelForm
 
 def get_allowed_kelas(user):
-    """Mengembalikan daftar kelas yang boleh dikelola oleh user."""
-    if user.is_superuser:
+    """Admin melihat semua kelas; Asisten Dosen hanya melihat kelas ampuannya."""
+    if user.is_superuser or get_user_profile(user).is_admin_panel:
         return Kelas.objects.all()
     return Kelas.objects.filter(asdos=user)
 
@@ -145,12 +146,6 @@ def edit_nilai(request, pk):
         'form': form,
         'judul_halaman': f'Edit / Appeal Nilai - {nilai_obj.mahasiswa.nama}',
     })
-
-from decimal import Decimal, InvalidOperation
-import openpyxl
-from django.http import HttpResponse
-from .forms import QuizForm, NilaiQuizForm, ImportExcelForm
-
 
 @asisten_required
 def unduh_template_excel(request):

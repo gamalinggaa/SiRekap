@@ -1,5 +1,6 @@
-
 {% extends 'dashboard/base.html' %}
+
+{% block title %}Pengumuman | SiRekap{% endblock %}
 
 {% block content %}
 
@@ -15,58 +16,40 @@
     <div class="summary-icon">📢</div>
     <div>
         <h3>Informasi Terbaru</h3>
-        <p>Jangan lewatkan informasi penting dari dosen dan admin SiRekap.</p>
+        <p>Jangan lewatkan informasi penting dari asisten dosen dan admin SiRekap.</p>
     </div>
 </div>
 
 <!-- DAFTAR PENGUMUMAN -->
 <div class="announcement-list">
 
+    {% for item in daftar_pengumuman %}
     <div class="announcement-card">
         <div class="announcement-top">
-            <span class="announcement-category update">Pembaruan Nilai</span>
-            <span class="announcement-date">24 November 2026</span>
+            <span class="announcement-category {% if item.kategori == 'UPDATE' %}update{% elif item.kategori == 'SCHEDULE' %}schedule{% else %}general{% endif %}">
+                {{ item.get_kategori_display }}
+            </span>
+            <span class="announcement-date">{{ item.created_at|date:"d F Y" }}</span>
         </div>
 
-        <h3>Nilai DDP 1 Kuis 3 Telah Diperbarui</h3>
+        <h3>{{ item.judul }}</h3>
+        <p>{{ item.isi }}</p>
 
-        <p>
-            Nilai DDP 1 untuk Kuis 3 sudah tersedia.
-            Silakan buka halaman Riwayat Nilai untuk melihat hasil kuis kamu.
-        </p>
-
+        {% if item.kategori == 'UPDATE' %}
         <a href="{% url 'riwayat_nilai' %}" class="announcement-link">
             Lihat Riwayat Nilai →
         </a>
+        {% endif %}
     </div>
-
-    <div class="announcement-card">
-        <div class="announcement-top">
-            <span class="announcement-category schedule">Informasi Kuis</span>
-            <span class="announcement-date">22 November 2026</span>
-        </div>
-
-        <h3>Informasi Pelaksanaan Kuis Matematika</h3>
-
-        <p>
-            Mahasiswa diharapkan memperhatikan jadwal pelaksanaan
-            kuis Matematika sesuai informasi dari dosen pengampu.
-        </p>
-    </div>
-
+    {% empty %}
     <div class="announcement-card">
         <div class="announcement-top">
             <span class="announcement-category general">Informasi Umum</span>
-            <span class="announcement-date">20 November 2026</span>
         </div>
-
-        <h3>Selamat Datang di SiRekap!</h3>
-
-        <p>
-            SiRekap hadir untuk membantu mahasiswa memantau
-            perkembangan nilai kuis secara lebih mudah dan terorganisir.
-        </p>
+        <h3>Belum Ada Pengumuman</h3>
+        <p>Saat ini belum ada pengumuman yang dipublikasikan oleh admin maupun asisten dosen.</p>
     </div>
+    {% endfor %}
 
 </div>
 

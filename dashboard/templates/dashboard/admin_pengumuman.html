@@ -1,4 +1,3 @@
-
 {% extends 'dashboard/admin_base.html' %}
 
 {% block content %}
@@ -10,13 +9,21 @@
     </div>
 </div>
 
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
+
 <!-- RINGKASAN PENGUMUMAN -->
 <div class="admin-stats-grid">
 
     <div class="admin-stat-card">
         <div class="stat-info">
             <p>Total Pengumuman</p>
-            <h2>12</h2>
+            <h2>{{ total_pengumuman }}</h2>
             <span>Seluruh pengumuman</span>
         </div>
         <div class="stat-icon blue">📢</div>
@@ -25,7 +32,7 @@
     <div class="admin-stat-card">
         <div class="stat-info">
             <p>Pengumuman Aktif</p>
-            <h2>8</h2>
+            <h2>{{ pengumuman_aktif }}</h2>
             <span>Sedang ditampilkan</span>
         </div>
         <div class="stat-icon green">✓</div>
@@ -34,12 +41,42 @@
     <div class="admin-stat-card">
         <div class="stat-info">
             <p>Pengumuman Draft</p>
-            <h2>4</h2>
+            <h2>{{ pengumuman_draft }}</h2>
             <span>Belum dipublikasikan</span>
         </div>
         <div class="stat-icon orange">📝</div>
     </div>
 
+</div>
+
+<!-- FORM BUAT PENGUMUMAN -->
+<div class="content-card" style="margin-bottom: 20px;">
+    <div class="section-header">
+        <div>
+            <h2>Buat Pengumuman Baru</h2>
+            <p>Publikasikan informasi jadwal kuis, pembaruan nilai, atau info umum.</p>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="filter-bar">
+            <input type="text" name="judul" class="form-input" style="flex: 2; min-width: 240px;" placeholder="Judul Pengumuman..." required>
+            <select name="kategori" class="form-input">
+                <option value="UPDATE">Pembaruan Nilai</option>
+                <option value="SCHEDULE">Informasi Kuis</option>
+                <option value="GENERAL" selected>Informasi Umum</option>
+            </select>
+            <select name="is_published" class="form-input">
+                <option value="1" selected>Langsung Publikasikan</option>
+                <option value="0">Simpan sebagai Draft</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <textarea name="isi" rows="3" class="form-input" placeholder="Tulis isi pengumuman untuk mahasiswa..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">+ Simpan Pengumuman</button>
+    </form>
 </div>
 
 <!-- DAFTAR PENGUMUMAN -->
@@ -48,79 +85,49 @@
     <div class="section-header">
         <div>
             <h2>Daftar Pengumuman</h2>
-            <p>Informasi yang telah dibuat oleh administrator.</p>
+            <p>Informasi yang telah dibuat oleh administrator dan asisten dosen.</p>
         </div>
     </div>
 
     <div class="announcement-admin-list">
 
+        {% for item in daftar_pengumuman %}
         <div class="announcement-admin-item">
-            <div class="announcement-admin-icon blue">📢</div>
+            <div class="announcement-admin-icon {% if item.kategori == 'UPDATE' %}blue{% elif item.kategori == 'SCHEDULE' %}orange{% else %}green{% endif %}">
+                {% if item.kategori == 'UPDATE' %}📢{% elif item.kategori == 'SCHEDULE' %}📅{% else %}ℹ️{% endif %}
+            </div>
 
             <div class="announcement-admin-info">
-                <h3>Nilai Kuis 1 DDP 1 Telah Tersedia</h3>
-                <p>
-                    Mahasiswa dapat melihat hasil nilai Kuis 1
-                    melalui halaman dashboard SiRekap.
-                </p>
-                <span>20 November 2026</span>
+                <h3>{{ item.judul }}</h3>
+                <p>{{ item.isi }}</p>
+                <span>{{ item.created_at|date:"d F Y" }} • {{ item.get_kategori_display }}</span>
             </div>
 
-            <div class="announcement-admin-status">
-                <span class="status-badge success">Dipublikasikan</span>
-            </div>
-        </div>
+            <div class="announcement-admin-status" style="display: flex; gap: 8px; align-items: center;">
+                {% if item.is_published %}
+                    <span class="status-badge success">Dipublikasikan</span>
+                {% else %}
+                    <span class="status-badge pending">Draft</span>
+                {% endif %}
 
-        <div class="announcement-admin-item">
-            <div class="announcement-admin-icon orange">📅</div>
+                <form method="post" action="{% url 'toggle_pengumuman' item.pk %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">
+                        {% if item.is_published %}Jadikan Draft{% else %}Publikasikan{% endif %}
+                    </button>
+                </form>
 
-            <div class="announcement-admin-info">
-                <h3>Informasi Jadwal Kuis 3</h3>
-                <p>
-                    Kuis 3 mata kuliah DDP 1 akan dilaksanakan
-                    pada tanggal 25 November 2026.
-                </p>
-                <span>22 November 2026</span>
-            </div>
-
-            <div class="announcement-admin-status">
-                <span class="status-badge success">Dipublikasikan</span>
+                <form method="post" action="{% url 'hapus_pengumuman' item.pk %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color: #dc2626;">Hapus</button>
+                </form>
             </div>
         </div>
-
-        <div class="announcement-admin-item">
-            <div class="announcement-admin-icon green">📚</div>
-
-            <div class="announcement-admin-info">
-                <h3>Pembaruan Data Nilai</h3>
-                <p>
-                    Terdapat pembaruan data nilai mahasiswa
-                    pada beberapa mata kuliah.
-                </p>
-                <span>23 November 2026</span>
-            </div>
-
-            <div class="announcement-admin-status">
-                <span class="status-badge pending">Draft</span>
-            </div>
-        </div>
-
-        <div class="announcement-admin-item">
-            <div class="announcement-admin-icon blue">ℹ️</div>
-
-            <div class="announcement-admin-info">
-                <h3>Pemeliharaan Sistem SiRekap</h3>
-                <p>
-                    Sistem SiRekap akan menjalani pemeliharaan
-                    untuk meningkatkan kualitas layanan.
-                </p>
-                <span>24 November 2026</span>
-            </div>
-
-            <div class="announcement-admin-status">
-                <span class="status-badge pending">Draft</span>
-            </div>
-        </div>
+        {% empty %}
+        <p style="text-align: center; color: #6b7280; padding: 20px;">
+            Belum ada pengumuman yang dibuat.
+        </p>
+        {% endfor %}
 
     </div>
 
