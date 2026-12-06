@@ -25,16 +25,22 @@ class Kelas(models.Model):
 
 
 class Mahasiswa(models.Model):
-    # Dihubungkan dengan sistem login SSO UI yang akan dibuat oleh G
-    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
-    npm = models.CharField(max_length=10, primary_key=True)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="mahasiswa_records",
+    )
+    npm = models.CharField(max_length=10)
     nama = models.CharField(max_length=150)
-    # Satu mahasiswa berada di tepat satu kelas untuk mata kuliah DDP1
     kelas = models.ForeignKey(Kelas, on_delete=models.PROTECT, related_name="mahasiswa")
+
+    class Meta:
+        unique_together = ("kelas", "npm")
 
     def __str__(self):
         return f"{self.npm} - {self.nama} ({self.kelas.nama_kelas})"
-
 
 class Quiz(models.Model):
     TIPE_CHOICES = [

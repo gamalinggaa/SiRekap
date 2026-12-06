@@ -224,16 +224,25 @@ def link_existing_mahasiswa(user: User, profile: UserProfile):
 
     from grades.models import Mahasiswa
 
-    existing_linked = Mahasiswa.objects.filter(user=user).select_related("kelas").first()
-    if existing_linked is not None:
-        return existing_linked
+    enrolled_matkul_ids = set(
+        Mahasiswa.objects.filter(user=user).values_list("kelas__mata_kuliah_id", flat=True)
+    )
+    unclaimed_qs = Mahasiswa.objects.filter(
+        npm=npm_clean, user__isnull=True
+    ).select_related("kelas", "kelas__mata_kuliah")
 
-    mhs = Mahasiswa.objects.filter(npm=npm_clean, user__isnull=True).select_related("kelas").first()
-    if mhs is None:
-        return None
-    # Anti-self-grading: jangan tautkan sebagai mahasiswa di kelas yang diampu sebagai asisten
-    if mhs.kelas.asdos.filter(pk=user.pk).exists():
-        return None
-    mhs.user = user
-    mhs.save(update_fields=["user"])
-    return mhs
+    first_linked = None
+    for mhs in unclaimed_qs:
+        if mhs.kelas.asdos.filter(pk=user.pk).exists():
+            continue
+        if mhs.kelas.mata_kuliah_id in enrolled_matkul_ids:
+            continue
+        mhs.user = user
+        mhs.save(update_fields=["user"])
+        enrolled_matkul_ids.add(mhs.kelas.mata_kuliah_id)
+        if first_linked is None:
+            first_linked = mhs
+
+    if first_linked is not None:
+        return first_linked
+    return Mahasiswa.objects.filter(user=user).select_related("kelas").first()

@@ -19,19 +19,13 @@ def _get_allowed_kelas(user):
     return Kelas.objects.filter(asdos=user)
 
 
-def _get_mahasiswa_record(user):
-    """Mencari data Mahasiswa di app grades yang tertaut dengan akun user aktif."""
-    mhs = Mahasiswa.objects.filter(user=user).select_related('kelas', 'kelas__mata_kuliah').first()
-    if mhs:
-        return mhs
-    profile = get_user_profile(user)
-    npm = getattr(profile, 'npm', None)
-    if npm:
-        mhs = Mahasiswa.objects.filter(npm=npm).select_related('kelas', 'kelas__mata_kuliah').first()
-        if mhs and mhs.user is None:
-            mhs.user = user
-            mhs.save(update_fields=['user'])
-    return mhs
+def _get_mahasiswa_records(user):
+    """Mengembalikan QuerySet seluruh record Mahasiswa aktif milik user."""
+    if not getattr(user, 'is_authenticated', False):
+        return Mahasiswa.objects.none()
+    return Mahasiswa.objects.filter(user=user, kelas__isnull=False).select_related(
+        'kelas', 'kelas__mata_kuliah'
+    )
 
 
 # --- VIEWS MAHASISWA ---
@@ -47,10 +41,14 @@ def dashboard(request):
         return redirect('admin_dashboard')
     request.session.setdefault('active_mode', 'student')
 
-    mhs = _get_mahasiswa_record(request.user)
-    nilai_qs = NilaiQuiz.objects.filter(mahasiswa=mhs).select_related(
-        'quiz', 'quiz__kelas', 'quiz__kelas__mata_kuliah'
-    ) if mhs else NilaiQuiz.objects.none()
+    mhs_qs = _get_mahasiswa_records(request.user)
+    active_kelas_ids = list(mhs_qs.values_list('kelas_id', flat=True))
+    nilai_qs = (
+        NilaiQuiz.objects.filter(mahasiswa__in=mhs_qs, quiz__kelas_id__in=active_kelas_ids)
+        .select_related('quiz', 'quiz__kelas', 'quiz__kelas__mata_kuliah')
+        if active_kelas_ids
+        else NilaiQuiz.objects.none()
+)
 
     agregat = nilai_qs.aggregate(
         rata_rata=Avg('nilai'),
@@ -65,14 +63,14 @@ def dashboard(request):
     pengumuman_terbaru = Pengumuman.objects.filter(is_published=True)[:2]
 
     upcoming_quizzes = (
-        Quiz.objects.filter(kelas=mhs.kelas, tanggal__gte=timezone.localdate())
+        Quiz.objects.filter(kelas_id__in=active_kelas_ids, tanggal__gte=timezone.localdate())
         .select_related('kelas', 'kelas__mata_kuliah')
         .order_by('tanggal')[:3]
-        if mhs else Quiz.objects.none()
+        if active_kelas_ids else Quiz.objects.none()
     )
 
     return render(request, 'dashboard/dashboard.html', {
-        'mahasiswa_obj': mhs,
+        'mahasiswa_obj': mhs_qs.first(),
         'total_kuis': total_kuis,
         'rata_rata': rata_rata,
         'nilai_tertinggi': nilai_tertinggi,
@@ -85,27 +83,29 @@ def dashboard(request):
 
 @mahasiswa_required
 def riwayat_nilai(request):
-    mhs = _get_mahasiswa_record(request.user)
+    mhs_qs = _get_mahasiswa_records(request.user)
+    active_kelas_ids = list(mhs_qs.values_list('kelas_id', flat=True))
     nilai_list = (
-        NilaiQuiz.objects.filter(mahasiswa=mhs)
+        NilaiQuiz.objects.filter(mahasiswa__in=mhs_qs, quiz__kelas_id__in=active_kelas_ids)
         .select_related('quiz', 'quiz__kelas', 'quiz__kelas__mata_kuliah')
         .order_by('-quiz__tanggal', '-updated_at', '-id')
-        if mhs else NilaiQuiz.objects.none()
+        if active_kelas_ids else NilaiQuiz.objects.none()
     )
     return render(request, 'dashboard/riwayat_nilai.html', {
         'nilai_list': nilai_list,
         'total_data': nilai_list.count(),
     })
 
-
 @mahasiswa_required
 def statistik(request):
-    mhs = _get_mahasiswa_record(request.user)
+    mhs_qs = _get_mahasiswa_records(request.user)
+    active_kelas_ids = list(mhs_qs.values_list('kelas_id', flat=True))
     nilai_qs = (
-        NilaiQuiz.objects.filter(mahasiswa=mhs)
+        NilaiQuiz.objects.filter(mahasiswa__in=mhs_qs, quiz__kelas_id__in=active_kelas_ids)
         .select_related('quiz', 'quiz__kelas', 'quiz__kelas__mata_kuliah')
-        if mhs else NilaiQuiz.objects.none()
-    )
+        if active_kelas_ids
+        else NilaiQuiz.objects.none()
+)
 
     agregat = nilai_qs.aggregate(
         rata_rata=Avg('nilai'),
@@ -144,7 +144,6 @@ def statistik(request):
         'chart_grades': chart_grades,
         'per_matkul': per_matkul,
     })
-
 
 @mahasiswa_required
 def pengumuman(request):
@@ -256,13 +255,13 @@ def tambah_mahasiswa_kelas(request):
                 break
 
     Mahasiswa.objects.update_or_create(
-        npm=npm,
-        defaults={
-            'nama': nama,
-            'kelas': kelas_obj,
-            'user': linked_user,
-        }
-    )
+    npm=npm,
+    kelas=kelas_obj,
+    defaults={
+        'nama': nama,
+        'user': linked_user,
+    }
+)
     messages.success(request, f"Mahasiswa {nama} ({npm}) berhasil didaftarkan ke kelas {kelas_obj.nama_kelas}.")
     return redirect('data_mahasiswa')
 

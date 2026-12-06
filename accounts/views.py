@@ -244,25 +244,33 @@ def join_class_view(request):
             )
             return redirect("accounts:join_class")
 
-        existing_mhs = Mahasiswa.objects.filter(user=request.user).select_related("kelas").first()
-        if existing_mhs is not None:
-            if existing_mhs.kelas_id == target_cls.id:
-                messages.info(request, f"Anda sudah terdaftar pada kelas {target_cls.nama_kelas}.")
-                return redirect("accounts:join_class")
+        if Mahasiswa.objects.filter(user=request.user, kelas=target_cls).exists():
+            messages.info(request, f"Anda sudah terdaftar pada kelas {target_cls.nama_kelas}.")
+            return redirect("accounts:join_class")
+
+        same_matkul_mhs = (
+            Mahasiswa.objects.filter(
+                user=request.user,
+                kelas__mata_kuliah=target_cls.mata_kuliah,
+            )
+            .exclude(kelas=target_cls)
+            .select_related("kelas")
+            .first()
+        )
+        if same_matkul_mhs is not None:
             messages.error(
                 request,
-                f"Akun Anda saat ini terhubung ke kelas {existing_mhs.kelas.nama_kelas}. Keluar dari kelas tersebut terlebih dahulu jika ingin berpindah kelas.",
+                f"Anda sudah terdaftar di kelas {same_matkul_mhs.kelas.nama_kelas} untuk mata kuliah {target_cls.mata_kuliah.nama}. Keluar dari kelas tersebut terlebih dahulu jika ingin berpindah kelas paralel.",
             )
             return redirect("accounts:join_class")
 
-        unclaimed_mhs = Mahasiswa.objects.filter(npm=profile.npm, user__isnull=True).select_related("kelas").first()
-        if unclaimed_mhs is not None and unclaimed_mhs.kelas_id == target_cls.id:
+        unclaimed_mhs = (
+            Mahasiswa.objects.filter(npm=profile.npm, kelas=target_cls, user__isnull=True)
+            .first()
+        )
+        if unclaimed_mhs is not None:
             unclaimed_mhs.user = request.user
             unclaimed_mhs.save(update_fields=["user"])
-        elif unclaimed_mhs is not None and unclaimed_mhs.kelas_id != target_cls.id:
-            unclaimed_mhs.user = request.user
-            unclaimed_mhs.kelas = target_cls
-            unclaimed_mhs.save(update_fields=["user", "kelas"])
         else:
             Mahasiswa.objects.create(
                 user=request.user,
