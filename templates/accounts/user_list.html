@@ -1,123 +1,119 @@
-{% extends "accounts/base_accounts.html" %}
+{% extends "dashboard/admin_base.html" %}
 
 {% block title %}Manajemen Pengguna — SiRekap{% endblock %}
 
 {% block content %}
-<div class="sr-page-header">
-  <div>
-    <h1 class="sr-page-title">Pengguna &amp; Peran</h1>
-    <p class="sr-page-subtitle">Tambah akun baru, atur peran Mahasiswa/Asisten Dosen/Admin, atau kelola status aktif akun.</p>
-  </div>
-  <a href="{% url 'accounts:user_create' %}" class="btn btn-sr-primary btn-sm">
-    <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Tambah Pengguna
-  </a>
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div>
+        <h1>Pengguna &amp; Peran</h1>
+        <p>Tambah akun baru, atur peran Mahasiswa/Asisten Dosen/Admin, atau kelola status aktif akun.</p>
+    </div>
+    <a href="{% url 'accounts:user_create' %}" class="btn btn-primary">+ Tambah Pengguna</a>
 </div>
 
-<div class="sr-toolbar">
-  <form method="get" class="row g-2 align-items-end">
-    <div class="col-md-5">
-      <label class="form-label" for="adminUserSearch">Cari Nama, Username, NPM, atau Email</label>
-      <input id="adminUserSearch" type="text" name="q" value="{{ query }}" class="form-control" placeholder="Ketik kata kunci…">
-    </div>
-    <div class="col-6 col-md-3">
-      <label class="form-label" for="adminUserRole">Peran</label>
-      <select id="adminUserRole" name="role" class="form-select">
-        <option value="">Semua peran</option>
-        <option value="mahasiswa" {% if role_filter == 'mahasiswa' %}selected{% endif %}>Mahasiswa</option>
-        <option value="asisten_dosen" {% if role_filter == 'asisten_dosen' %}selected{% endif %}>Asisten Dosen</option>
-        <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
-      </select>
-    </div>
-    <div class="col-6 col-md-2">
-      <label class="form-label" for="adminUserStatus">Status</label>
-      <select id="adminUserStatus" name="status" class="form-select">
-        <option value="">Semua</option>
-        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Aktif</option>
-        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Nonaktif</option>
-      </select>
-    </div>
-    <div class="col-md-2 d-flex gap-1">
-      <button type="submit" class="btn btn-sr-primary flex-grow-1">Filter</button>
-      <a href="{% url 'accounts:user_list' %}" class="btn btn-sr-secondary" aria-label="Reset filter" title="Reset">
-        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-      </a>
-    </div>
-  </form>
-</div>
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
 
-<section class="sr-panel">
-  {% if users_list %}
-    <div class="table-responsive">
-      <table class="table table-ledger">
-        <thead>
-          <tr>
-            <th>Pengguna</th>
-            <th class="d-none d-md-table-cell">Username</th>
-            <th class="d-none d-lg-table-cell">NPM / Angkatan</th>
-            <th>Peran</th>
-            <th>Status</th>
-            <th class="text-end">Aksi</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for u in users_list %}
-            <tr>
-              <td>
-                <div class="fw-semibold">{{ u.get_full_name|default:u.username }}</div>
-                <div class="small text-muted">{{ u.email|default:"—" }}</div>
-              </td>
-              <td class="sr-mono text-muted d-none d-md-table-cell" translate="no">{{ u.username }}</td>
-              <td class="d-none d-lg-table-cell">
-                {% if u.profile.npm %}
-                  <div class="sr-mono">{{ u.profile.npm }}</div>
-                  {% if u.profile.angkatan %}<div class="small text-muted">Angkatan {{ u.profile.angkatan }}</div>{% endif %}
-                {% else %}
-                  <span class="text-muted">—</span>
-                {% endif %}
-              </td>
-              <td>
-                {% if u.is_staff or u.is_superuser %}
-                  <span class="sr-tag sr-tag-amber">Admin</span>
-                {% elif u.profile.is_asisten_dosen %}
-                  <span class="sr-tag sr-tag-blue">Asisten Dosen</span>
-                {% else %}
-                  <span class="sr-tag sr-tag-neutral">Mahasiswa</span>
-                {% endif %}
-              </td>
-              <td>
-                {% if u.is_active %}
-                  <span class="sr-tag sr-tag-green">Aktif</span>
-                {% else %}
-                  <span class="sr-tag sr-tag-red">Nonaktif</span>
-                {% endif %}
-              </td>
-              <td class="text-end text-nowrap">
-                <a href="{% url 'accounts:user_edit' u.id %}" class="btn btn-sr-secondary btn-sm">Edit</a>
-                {% if u.id != user.id %}
-                  <form
-                    method="post"
-                    action="{% url 'accounts:user_toggle_active' u.id %}"
-                    class="d-inline"
-                    data-confirm="{% if u.is_active %}Nonaktifkan akun '{{ u.username }}'? Pengguna tidak akan bisa masuk sampai diaktifkan kembali.{% else %}Aktifkan kembali akun '{{ u.username }}'?{% endif %}"
-                    data-confirm-title="{% if u.is_active %}Nonaktifkan Akun?{% else %}Aktifkan Akun?{% endif %}"
-                    data-confirm-btn="{% if u.is_active %}Ya, Nonaktifkan{% else %}Ya, Aktifkan{% endif %}"
-                  >
-                    {% csrf_token %}
-                    <button type="submit" class="btn {% if u.is_active %}btn-sr-ghost-danger{% else %}btn-sr-secondary{% endif %} btn-sm">
-                      {% if u.is_active %}Nonaktifkan{% else %}Aktifkan{% endif %}
-                    </button>
-                  </form>
-                {% endif %}
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+<div class="content-card">
+    <form method="get" class="filter-bar">
+        <input
+            type="text"
+            name="q"
+            value="{{ query }}"
+            placeholder="Cari Nama, Username, NPM, atau Email..."
+            class="form-input"
+            style="flex: 1; min-width: 220px;"
+        >
+        <select name="role" class="form-input">
+            <option value="">Semua Peran</option>
+            <option value="admin" {% if role_filter == "admin" %}selected{% endif %}>Admin</option>
+            <option value="asisten_dosen" {% if role_filter == "asisten_dosen" %}selected{% endif %}>Asisten Dosen</option>
+            <option value="mahasiswa" {% if role_filter == "mahasiswa" %}selected{% endif %}>Mahasiswa</option>
+        </select>
+        <select name="status" class="form-input">
+            <option value="">Semua Status</option>
+            <option value="active" {% if status_filter == "active" %}selected{% endif %}>Aktif</option>
+            <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>Nonaktif</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{% url 'accounts:user_list' %}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <div class="table-wrapper">
+        <table class="grade-table">
+            <thead>
+                <tr>
+                    <th>Pengguna</th>
+                    <th>Username</th>
+                    <th>NPM / Angkatan</th>
+                    <th>Peran</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users_list %}
+                    <tr>
+                        <td>
+                            <strong>{{ u.profile.display_name }}</strong><br>
+                            <small style="color: #64748B;">{{ u.email|default:"—" }}</small>
+                        </td>
+                        <td>{{ u.username }}</td>
+                        <td>
+                            {{ u.profile.npm|default:"—" }}
+                            {% if u.profile.angkatan %}
+                                <br><small style="color: #64748B;">Angkatan {{ u.profile.angkatan }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_staff or u.is_superuser %}
+                                <span class="status-badge pending">{{ u.profile.role_label }}</span>
+                            {% else %}
+                                <span class="status-badge">{{ u.profile.role_label }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="status-badge success">Aktif</span>
+                            {% else %}
+                                <span class="status-badge">Nonaktif</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <a href="{% url 'accounts:user_edit' u.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                                {% if u.pk != request.user.pk %}
+                                    <form
+                                        method="post"
+                                        action="{% url 'accounts:user_toggle_active' u.id %}"
+                                        class="logout-inline-form"
+                                        onsubmit="return confirm('Ubah status aktif untuk akun {{ u.username }}?');"
+                                    >
+                                        {% csrf_token %}
+                                        {% if u.is_active %}
+                                            <button type="submit" class="btn btn-danger-outline btn-sm">Nonaktifkan</button>
+                                        {% else %}
+                                            <button type="submit" class="btn btn-primary btn-sm">Aktifkan</button>
+                                        {% endif %}
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: #64748B; padding: 24px;">
+                            Tidak ada akun pengguna yang sesuai dengan filter.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
-  {% else %}
-    <div class="sr-panel-body text-center py-5 text-muted small">
-      Tidak ada akun pengguna yang sesuai dengan filter.
-    </div>
-  {% endif %}
-</section>
+</div>
 {% endblock %}
