@@ -114,13 +114,16 @@ class UserProfile(models.Model):
     def is_mahasiswa(self) -> bool:
         return self.role == self.Role.MAHASISWA and not self.is_asisten_dosen
 
+    def _has_student_npm(self) -> bool:
+        return bool(self.npm and len(self.npm.strip()) <= 10)
+
     @property
     def has_student_access(self) -> bool:
         if self.is_admin_panel and not self._has_linked_mahasiswa():
             return False
         if self.role == self.Role.MAHASISWA:
             return True
-        return self._has_linked_mahasiswa()
+        return self._has_linked_mahasiswa() or self._has_student_npm()
 
     def _has_linked_mahasiswa(self) -> bool:
         if not self.user_id:
@@ -131,10 +134,10 @@ class UserProfile(models.Model):
 
     @property
     def is_dual_role(self) -> bool:
-        """True bagi mahasiswa tingkat atas yang menjadi asisten sekaligus mengambil mata kuliah."""
+        """True bagi asisten dosen ber-NPM mahasiswa agar dapat beralih ke mode mahasiswa kapan saja."""
         return (
             self.role == self.Role.ASISTEN_DOSEN
-            and self._has_linked_mahasiswa()
+            and self.has_student_access
             and not self.is_admin_panel
         )
 
