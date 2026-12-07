@@ -12,7 +12,8 @@ from django.contrib.auth.views import (
     PasswordResetDoneView,
     PasswordResetView,
 )
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Value
+from django.db.models.functions import Concat
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.encoding import force_bytes
@@ -434,8 +435,11 @@ def user_list_view(request):
     )
 
     if query:
-        users_qs = users_qs.filter(
+        users_qs = users_qs.annotate(
+            full_name=Concat("first_name", Value(" "), "last_name")
+        ).filter(
             Q(username__icontains=query)
+            | Q(full_name__icontains=query)
             | Q(first_name__icontains=query)
             | Q(last_name__icontains=query)
             | Q(email__icontains=query)
