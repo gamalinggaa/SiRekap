@@ -1,4 +1,3 @@
-
 {% extends 'dashboard/base.html' %}
 
 {% block title %}Beranda | SiRekap{% endblock %}
@@ -8,7 +7,7 @@
 <!-- WELCOME BANNER -->
 <section class="welcome-banner">
     <div>
-        <h1>Halo, Mahasiswa! 👋</h1>
+        <h1>Halo, {{ USER_PROFILE.display_name|default:request.user.first_name|default:"Mahasiswa" }}! 👋</h1>
         <p>Selamat datang di SiRekap. Yuk, pantau perkembangan nilaimu!</p>
     </div>
     <div class="welcome-icon">📚</div>
@@ -21,8 +20,8 @@
         <div class="summary-icon green">✓</div>
         <div>
             <p>Total Kuis</p>
-            <h2>12</h2>
-            <small>Kuis yang telah dinilai</small>
+            <h2>{{ total_kuis }}</h2>
+            <small>Evaluasi yang telah dinilai</small>
         </div>
     </div>
 
@@ -30,8 +29,8 @@
         <div class="summary-icon yellow">★</div>
         <div>
             <p>Rata-rata Nilai</p>
-            <h2>87.5</h2>
-            <small>Rata-rata seluruh kuis</small>
+            <h2>{{ rata_rata }}</h2>
+            <small>Rata-rata seluruh evaluasi</small>
         </div>
     </div>
 
@@ -39,7 +38,7 @@
         <div class="summary-icon orange">🏆</div>
         <div>
             <p>Nilai Tertinggi</p>
-            <h2>100</h2>
+            <h2>{{ nilai_tertinggi|floatformat:"-2" }}</h2>
             <small>Nilai terbaikmu</small>
         </div>
     </div>
@@ -57,45 +56,23 @@
             <a href="{% url 'riwayat_nilai' %}">Lihat Semua →</a>
         </div>
 
+        {% for item in recent_grades %}
         <div class="grade-item">
-            <div class="subject-icon purple">Σ</div>
+            <div class="subject-icon {% cycle 'purple' 'blue' 'orange' %}">▥</div>
             <div class="grade-info">
-                <h4>Matematika Ekonomi</h4>
-                <p>Kuis 5: Distribusi Normal</p>
+                <h4>{{ item.quiz.kelas.mata_kuliah.nama }} ({{ item.quiz.kelas.nama_kelas }})</h4>
+                <p>[{{ item.quiz.get_tipe_display }}] {{ item.quiz.judul }}</p>
             </div>
-            <div class="grade-date">24 Nov 2026</div>
-            <div class="grade-score">95</div>
+            <div class="grade-date">{{ item.updated_at|date:"d M Y" }}</div>
+            <div class="grade-score">{{ item.nilai|floatformat:"-2" }}</div>
         </div>
-
-        <div class="grade-item">
-            <div class="subject-icon blue">▥</div>
-            <div class="grade-info">
-                <h4>Statistika</h4>
-                <p>Kuis 8: Regresi Linier</p>
-            </div>
-            <div class="grade-date">22 Nov 2026</div>
-            <div class="grade-score">88</div>
+        {% empty %}
+        <div class="empty-state">
+            <div>📝</div>
+            <h4>Belum ada nilai masuk</h4>
+            <p>Pastikan kamu sudah bergabung ke kelas menggunakan kode kelas dari asisten dosen.</p>
         </div>
-
-        <div class="grade-item">
-            <div class="subject-icon orange">▤</div>
-            <div class="grade-info">
-                <h4>Ekonomi Mikro</h4>
-                <p>Kuis 6: Elastisitas</p>
-            </div>
-            <div class="grade-date">20 Nov 2026</div>
-            <div class="grade-score-important">92</div>
-        </div>
-
-        <div class="grade-item">
-            <div class="subject-icon purple">Σ</div>
-            <div class="grade-info">
-                <h4>Matematika Ekonomi</h4>
-                <p>Kuis 4: Integral</p>
-            </div>
-            <div class="grade-date">18 Nov 2026</div>
-            <div class="grade-score">85</div>
-        </div>
+        {% endfor %}
 
     </div>
 
@@ -107,15 +84,18 @@
             <a href="{% url 'pengumuman' %}">Lihat Semua →</a>
         </div>
 
+        {% for info in pengumuman_terbaru %}
+        <div class="announcement-box" style="margin-bottom: 12px;">
+            <h4>{{ info.judul }}</h4>
+            <p>{{ info.isi }}</p>
+            <small>{{ info.created_at|date:"d F Y" }}</small>
+        </div>
+        {% empty %}
         <div class="announcement-box">
             <h4>Selamat datang di SiRekap!</h4>
-            <p>
-                Sekarang kamu bisa memantau nilai kuis
-                secara lebih mudah melalui SiRekap.
-                Tidak perlu khawatir kehilangan catatan nilai lagi!
-            </p>
-            <small>24 November 2026</small>
+            <p>Belum ada pengumuman baru saat ini. Pantau terus perkembangan nilaimu di sini.</p>
         </div>
+        {% endfor %}
 
     </div>
 
@@ -127,34 +107,24 @@
             <a href="{% url 'statistik' %}">Detail →</a>
         </div>
 
+        {% if chart_grades %}
         <div class="chart-placeholder">
             <div class="chart-bars">
+                {% for item in chart_grades %}
                 <div class="bar-wrapper">
-                    <div class="bar" style="height: 60%"></div>
-                    <small>Kuis 1</small>
+                    <div class="bar" style="height: {{ item.nilai|floatformat:0 }}%;" title="{{ item.quiz.judul }}: {{ item.nilai }}"></div>
+                    <small>{{ item.quiz.judul|truncatechars:10 }}</small>
                 </div>
-
-                <div class="bar-wrapper">
-                    <div class="bar" style="height: 75%"></div>
-                    <small>Kuis 2</small>
-                </div>
-
-                <div class="bar-wrapper">
-                    <div class="bar" style="height: 85%"></div>
-                    <small>Kuis 3</small>
-                </div>
-
-                <div class="bar-wrapper">
-                    <div class="bar" style="height: 95%"></div>
-                    <small>Kuis 4</small>
-                </div>
-
-                <div class="bar-wrapper">
-                    <div class="bar" style="height: 80%"></div>
-                    <small>Kuis 5</small>
-                </div>
+                {% endfor %}
             </div>
         </div>
+        {% else %}
+        <div class="empty-state">
+            <div>📊</div>
+            <h4>Belum ada grafik nilai</h4>
+            <p>Grafik akan tampil otomatis setelah nilai kuis diinput.</p>
+        </div>
+        {% endif %}
 
     </div>
 
@@ -165,11 +135,24 @@
             <h2>📅 Kuis Mendatang</h2>
         </div>
 
+        {% if upcoming_quizzes %}
+            {% for q in upcoming_quizzes %}
+            <div class="grade-item">
+                <div class="subject-icon blue">🗓️</div>
+                <div class="grade-info">
+                    <h4>[{{ q.get_tipe_display }}] {{ q.judul }}</h4>
+                    <p>{{ q.kelas.mata_kuliah.nama }} ({{ q.kelas.nama_kelas }})</p>
+                </div>
+                <div class="grade-date">{{ q.tanggal|date:"d M Y" }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
         <div class="empty-state">
             <div>🗓️</div>
             <h4>Belum ada jadwal kuis</h4>
             <p>Informasi kuis mendatang akan muncul di sini.</p>
         </div>
+        {% endif %}
 
     </div>
 

@@ -1,4 +1,3 @@
-
 {% extends 'dashboard/admin_base.html' %}
 
 {% block content %}
@@ -16,28 +15,28 @@
     <div class="admin-stat-card">
         <div class="admin-stat-icon blue">👨‍🎓</div>
         <p>Total Mahasiswa</p>
-        <h2>120</h2>
+        <h2>{{ total_mahasiswa }}</h2>
         <span>Mahasiswa terdaftar</span>
     </div>
 
     <div class="admin-stat-card">
         <div class="admin-stat-icon red">📚</div>
         <p>Total Mata Kuliah</p>
-        <h2>8</h2>
+        <h2>{{ total_matkul }}</h2>
         <span>Mata kuliah aktif</span>
     </div>
 
     <div class="admin-stat-card">
         <div class="admin-stat-icon blue">📝</div>
         <p>Total Kuis</p>
-        <h2>24</h2>
-        <span>Kuis terdaftar</span>
+        <h2>{{ total_kuis }}</h2>
+        <span>Evaluasi terdaftar</span>
     </div>
 
     <div class="admin-stat-card">
         <div class="admin-stat-icon red">📊</div>
         <p>Nilai Terinput</p>
-        <h2>450</h2>
+        <h2>{{ total_nilai }}</h2>
         <span>Data nilai tersimpan</span>
     </div>
 
@@ -51,25 +50,25 @@
 
     <div class="admin-action-grid">
 
-        <a href="{% url 'data_mahasiswa' %}" class="admin-action-item {% if request.resolver_match.url_name == 'data_mahasiswa' %}active{% endif %}">
+        <a href="{% url 'data_mahasiswa' %}" class="admin-action-item">
             <div class="action-icon">👥</div>
             <h3>Data Mahasiswa</h3>
             <p>Lihat dan kelola data mahasiswa.</p>
         </a>
 
-        <a href="{% url 'data_kuis' %}" class="admin-action-item">
+        <a href="{% url 'grades:daftar_kuis' %}" class="admin-action-item">
             <div class="action-icon">📝</div>
             <h3>Data Kuis</h3>
             <p>Kelola informasi dan daftar kuis.</p>
         </a>
 
-        <a href="{% url 'kelola_nilai' %}" class="admin-action-item">
+        <a href="{% url 'grades:daftar_nilai' %}" class="admin-action-item">
             <div class="action-icon">📊</div>
             <h3>Input Nilai</h3>
             <p>Masukkan dan perbarui nilai kuis.</p>
         </a>
 
-        <a href="{% url 'kelola_nilai' %}" class="admin-action-item">
+        <a href="{% url 'admin_pengumuman' %}" class="admin-action-item">
             <div class="action-icon">📢</div>
             <h3>Pengumuman</h3>
             <p>Kelola informasi untuk mahasiswa.</p>
@@ -82,7 +81,7 @@
 <div class="content-card">
     <div class="section-header">
         <h2>Nilai Terbaru Diinput</h2>
-        <span class="total-label">3 Data Terbaru</span>
+        <span class="total-label">{{ recent_grades|length }} Data Terbaru</span>
     </div>
 
     <div class="table-wrapper">
@@ -91,36 +90,28 @@
                 <tr>
                     <th>Mahasiswa</th>
                     <th>Mata Kuliah</th>
-                    <th>Kuis</th>
+                    <th>Evaluasi</th>
                     <th>Nilai</th>
                     <th>Status</th>
                 </tr>
             </thead>
 
             <tbody>
+                {% for item in recent_grades %}
                 <tr>
-                    <td>Mahasiswa A</td>
-                    <td>DDP 1</td>
-                    <td>Kuis 3</td>
-                    <td><span class="grade-score">95</span></td>
+                    <td>{{ item.mahasiswa.nama }} ({{ item.mahasiswa.npm }})</td>
+                    <td>{{ item.quiz.kelas.mata_kuliah.nama }} ({{ item.quiz.kelas.nama_kelas }})</td>
+                    <td>[{{ item.quiz.get_tipe_display }}] {{ item.quiz.judul }}</td>
+                    <td><span class="grade-score">{{ item.nilai|floatformat:"-2" }}</span></td>
                     <td><span class="status-badge success">Tersimpan</span></td>
                 </tr>
-
+                {% empty %}
                 <tr>
-                    <td>Mahasiswa B</td>
-                    <td>Matematika</td>
-                    <td>Kuis 2</td>
-                    <td><span class="grade-score">85</span></td>
-                    <td><span class="status-badge success">Tersimpan</span></td>
+                    <td colspan="5" style="text-align: center; color: #6b7280; padding: 20px;">
+                        Belum ada data nilai yang diinput.
+                    </td>
                 </tr>
-
-                <tr>
-                    <td>Mahasiswa C</td>
-                    <td>Statistika</td>
-                    <td>Kuis 1</td>
-                    <td><span class="grade-score">90</span></td>
-                    <td><span class="status-badge success">Tersimpan</span></td>
-                </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>

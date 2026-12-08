@@ -1315,3 +1315,200 @@ a {
     background: rgba(255, 255, 255, 0.12);
 }
 
+/* Styling Modul Grades */
+.filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+.form-input { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; width: 100%; background: #fff; }
+.filter-bar .form-input { width: auto; min-width: 180px; }
+.btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-block; }
+.btn-primary { background: #2563eb; color: #fff; }
+.btn-primary:hover { background: #1d4ed8; }
+.btn-secondary { background: #e5e7eb; color: #374151; }
+.btn-secondary:hover { background: #d1d5db; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+.alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+.alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+.error-text { color: #dc2626; font-size: 13px; margin-top: 4px; }
+.status-badge.success { background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.grade-score { font-weight: 700; color: #1e3a8a; }
+
+/* Perbaikan tinggi grafik mini pada Beranda Mahasiswa */
+.chart-placeholder .chart-bars {
+    height: 100%;
+    padding: 0;
+}
+
+/* Styling Halaman Profil Akun */
+.profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.profile-forms-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.profile-identity {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 18px;
+}
+
+.profile-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #DBEAFE;
+    color: #1D4ED8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.profile-name {
+    font-size: 18px;
+    color: #1E293B;
+    margin-bottom: 6px;
+}
+
+.profile-meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.profile-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+}
+
+.profile-meta-row span {
+    color: #64748B;
+}
+
+.profile-meta-row strong {
+    color: #1E293B;
+    text-align: right;
+    word-break: break-word;
+}
+
+.profile-section-divider {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #E2E8F0;
+}
+
+.profile-class-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.profile-class-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+}
+
+.profile-class-item strong {
+    display: block;
+    font-size: 13px;
+    color: #1E293B;
+    margin-bottom: 3px;
+}
+
+.profile-class-item small {
+    font-size: 12px;
+    color: #64748B;
+}
+
+.profile-class-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.btn-danger-outline {
+    background: #FFFFFF;
+    color: #DC3545;
+    border: 1px solid #FECACA;
+}
+
+.btn-danger-outline:hover {
+    background: #FEE2E2;
+}
+
+.profile-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.profile-form-grid .form-group {
+    margin-bottom: 0;
+}
+
+.profile-form-grid .form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.profile-form input,
+.profile-form select,
+.profile-form textarea {
+    padding: 9px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    font-size: 14px;
+    width: 100%;
+    background: #FFFFFF;
+    color: #1E293B;
+    font-family: inherit;
+}
+
+.profile-form textarea {
+    min-height: 85px;
+    resize: vertical;
+}
+
+.profile-form input:focus,
+.profile-form select:focus,
+.profile-form textarea:focus {
+    outline: none;
+    border-color: #2563EB;
+}
+
+.profile-form-footer {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+    .profile-grid,
+    .profile-form-grid {
+        grid-template-columns: 1fr;
+    }
+}

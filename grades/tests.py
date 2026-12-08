@@ -61,7 +61,7 @@ class QuizAndGradeManagementTests(TestCase):
         self.client.login(username='asdos_a', password='password123')
 
         response = self.client.post(reverse('grades:input_nilai'), {
-            'mahasiswa': self.mhs_a1.npm,
+            'mahasiswa': self.mhs_a1.pk,
             'quiz': self.quiz_a1.id,
             'nilai': '92.50',
             'catatan_appeal': '',
@@ -117,7 +117,7 @@ class QuizAndGradeManagementTests(TestCase):
         )
 
         response = self.client.post(reverse('grades:edit_nilai', args=[nilai_awal.pk]), {
-            'mahasiswa': self.mhs_a1.npm,
+            'mahasiswa': self.mhs_a1.pk,
             'quiz': self.quiz_a1.id,
             'nilai': '86.00',
             'catatan_appeal': 'Banding soal nomor 3 disetujui asdos',

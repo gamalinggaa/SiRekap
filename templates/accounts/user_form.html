@@ -1,108 +1,339 @@
-{% extends "accounts/base_accounts.html" %}
+{% extends "dashboard/admin_base.html" %}
 
 {% block title %}{% if is_edit %}Edit Pengguna{% else %}Tambah Pengguna{% endif %} — SiRekap{% endblock %}
 
 {% block content %}
-<div class="sr-page-header">
-  <div>
-    <h1 class="sr-page-title">{% if is_edit %}Edit Pengguna: {{ target_user.username }}{% else %}Tambah Pengguna Baru{% endif %}</h1>
-    <p class="sr-page-subtitle">Atur identitas akun, NPM, peran akses, serta penugasan kelas asisten dosen.</p>
-  </div>
-  <a href="{% url 'accounts:user_list' %}" class="btn btn-sr-secondary btn-sm">Kembali ke Daftar</a>
-</div>
+<style>
+  .sr-uf-wrapper {
+    max-width: 960px;
+  }
+  .sr-uf-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .sr-uf-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 4px 0;
+  }
+  .sr-uf-subtitle {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0;
+  }
+  .sr-uf-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .sr-uf-alert {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+  .sr-uf-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+    margin-bottom: 18px;
+  }
+  .sr-uf-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 20px;
+    margin-bottom: 18px;
+  }
+  .sr-uf-grid-1-2 {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 18px 20px;
+    margin-bottom: 20px;
+  }
+  .sr-uf-field {
+    display: flex;
+    flex-direction: column;
+  }
+  .sr-uf-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+  }
+  .sr-uf-card input:not([type="checkbox"]),
+  .sr-uf-card select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: #0f172a;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .sr-uf-card input:not([type="checkbox"]):focus,
+  .sr-uf-card select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .sr-uf-error {
+    color: #dc2626;
+    font-size: 12px;
+    margin-top: 5px;
+  }
+  .sr-uf-picker {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .sr-uf-check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #1e293b;
+  }
+  .sr-uf-check-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #2563eb;
+    cursor: pointer;
+    margin: 0;
+  }
+  .sr-uf-check-item label {
+    cursor: pointer;
+    margin: 0;
+  }
+  .sr-uf-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    padding-top: 4px;
+  }
+  .sr-uf-actions {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .sr-uf-btn-primary {
+    background: #2563eb;
+    color: #ffffff;
+    border: 1px solid #2563eb;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .sr-uf-btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+  .sr-uf-btn-secondary {
+    background: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .sr-uf-btn-secondary:hover {
+    background: #f1f5f9;
+  }
 
-<section class="sr-panel">
-  <div class="sr-panel-body">
-    <form method="post" novalidate>
+  /* Sembunyikan otomatis via CSS saat Mahasiswa dipilih & Staff tidak dicentang */
+  #sr-user-form:has(select[name="role"] option[value="mahasiswa"]:checked):not(:has(input[name="is_staff"]:checked)) #kelas-diampu-group,
+  #sr-user-form:has(select[name="role"] option[value="student"]:checked):not(:has(input[name="is_staff"]:checked)) #kelas-diampu-group,
+  #sr-user-form:has(select[name="role"] option[value="MHS"]:checked):not(:has(input[name="is_staff"]:checked)) #kelas-diampu-group {
+    display: none !important;
+  }
+
+  @media (max-width: 768px) {
+    .sr-uf-grid-2,
+    .sr-uf-grid-3,
+    .sr-uf-grid-1-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="sr-uf-wrapper">
+  <div class="sr-uf-header">
+    <div>
+      <h1 class="sr-uf-title">{% if is_edit %}Edit Pengguna: {{ target_user.username }}{% else %}Tambah Pengguna Baru{% endif %}</h1>
+      <p class="sr-uf-subtitle">Atur identitas akun, NPM, peran akses, serta penugasan kelas asisten dosen.</p>
+    </div>
+    <a href="{% url 'accounts:user_list' %}" class="sr-uf-btn-secondary">Kembali ke Daftar</a>
+  </div>
+
+  <section class="sr-uf-card">
+    <form id="sr-user-form" method="post" novalidate>
       {% csrf_token %}
 
       {% if form.non_field_errors %}
-        <div class="sr-alert sr-alert-danger" role="alert">
-          <span>{{ form.non_field_errors|join:", " }}</span>
+        <div class="sr-uf-alert" role="alert">
+          {{ form.non_field_errors|join:", " }}
         </div>
       {% endif %}
 
-      <div class="row g-3">
-        <div class="col-md-6">
-          <label for="{{ form.username.id_for_label }}" class="form-label">{{ form.username.label }}</label>
+      <div class="sr-uf-grid-2">
+        <div class="sr-uf-field">
+          <label for="{{ form.username.id_for_label }}" class="sr-uf-label">{{ form.username.label }}</label>
           {{ form.username }}
-          {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors|join:", " }}</div>{% endif %}
+          {% if form.username.errors %}<div class="sr-uf-error">{{ form.username.errors|join:", " }}</div>{% endif %}
         </div>
-        <div class="col-md-6">
-          <label for="{{ form.email.id_for_label }}" class="form-label">{{ form.email.label }}</label>
+        <div class="sr-uf-field">
+          <label for="{{ form.email.id_for_label }}" class="sr-uf-label">{{ form.email.label }}</label>
           {{ form.email }}
-          {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|join:", " }}</div>{% endif %}
+          {% if form.email.errors %}<div class="sr-uf-error">{{ form.email.errors|join:", " }}</div>{% endif %}
         </div>
-        <div class="col-md-6">
-          <label for="{{ form.first_name.id_for_label }}" class="form-label">{{ form.first_name.label }}</label>
+        <div class="sr-uf-field">
+          <label for="{{ form.first_name.id_for_label }}" class="sr-uf-label">{{ form.first_name.label }}</label>
           {{ form.first_name }}
-          {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors|join:", " }}</div>{% endif %}
+          {% if form.first_name.errors %}<div class="sr-uf-error">{{ form.first_name.errors|join:", " }}</div>{% endif %}
         </div>
-        <div class="col-md-6">
-          <label for="{{ form.last_name.id_for_label }}" class="form-label">{{ form.last_name.label }}</label>
+        <div class="sr-uf-field">
+          <label for="{{ form.last_name.id_for_label }}" class="sr-uf-label">{{ form.last_name.label }}</label>
           {{ form.last_name }}
-          {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors|join:", " }}</div>{% endif %}
-        </div>
-        <div class="col-md-4">
-          <label for="{{ form.npm.id_for_label }}" class="form-label">{{ form.npm.label }}</label>
-          {{ form.npm }}
-          {% if form.npm.errors %}<div class="text-danger small mt-1">{{ form.npm.errors|join:", " }}</div>{% endif %}
-        </div>
-        <div class="col-md-4">
-          <label for="{{ form.role.id_for_label }}" class="form-label">{{ form.role.label }}</label>
-          {{ form.role }}
-          {% if form.role.errors %}<div class="text-danger small mt-1">{{ form.role.errors|join:", " }}</div>{% endif %}
-        </div>
-        <div class="col-md-4">
-          <label for="{{ form.program_studi.id_for_label }}" class="form-label">{{ form.program_studi.label }}</label>
-          {{ form.program_studi }}
-        </div>
-        <div class="col-md-4">
-          <label for="{{ form.angkatan.id_for_label }}" class="form-label">{{ form.angkatan.label }}</label>
-          {{ form.angkatan }}
-          {% if form.angkatan.errors %}<div class="text-danger small mt-1">{{ form.angkatan.errors|join:", " }}</div>{% endif %}
-        </div>
-        <div class="col-md-8">
-          <label for="{{ form.password.id_for_label }}" class="form-label">{{ form.password.label }}</label>
-          {{ form.password }}
-          {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors|join:", " }}</div>{% endif %}
-        </div>
-
-        <div class="col-12">
-          <span class="form-label d-block">{{ form.kelas_diampu.label }}</span>
-          <div class="sr-picker-list">
-            {% for cb in form.kelas_diampu %}
-              <div class="form-check py-1">
-                {{ cb.tag }}
-                <label class="form-check-label small" for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label>
-              </div>
-            {% empty %}
-              <div class="small text-muted">Belum ada kelas terdaftar.</div>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="col-12 d-flex flex-wrap gap-4 pt-2">
-          <div class="form-check">
-            {{ form.is_active }}
-            <label class="form-check-label small fw-medium" for="{{ form.is_active.id_for_label }}">{{ form.is_active.label }}</label>
-            {% if form.is_active.errors %}<div class="text-danger small mt-1">{{ form.is_active.errors|join:", " }}</div>{% endif %}
-          </div>
-          <div class="form-check">
-            {{ form.is_staff }}
-            <label class="form-check-label small fw-medium" for="{{ form.is_staff.id_for_label }}">{{ form.is_staff.label }}</label>
-            {% if form.is_staff.errors %}<div class="text-danger small mt-1">{{ form.is_staff.errors|join:", " }}</div>{% endif %}
-          </div>
+          {% if form.last_name.errors %}<div class="sr-uf-error">{{ form.last_name.errors|join:", " }}</div>{% endif %}
         </div>
       </div>
 
-      <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
-        <a href="{% url 'accounts:user_list' %}" class="btn btn-sr-secondary">Batal</a>
-        <button type="submit" class="btn btn-sr-primary">
+      <div class="sr-uf-grid-3">
+        <div class="sr-uf-field">
+          <label for="{{ form.npm.id_for_label }}" class="sr-uf-label">{{ form.npm.label }}</label>
+          {{ form.npm }}
+          {% if form.npm.errors %}<div class="sr-uf-error">{{ form.npm.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="sr-uf-field">
+          <label for="{{ form.role.id_for_label }}" class="sr-uf-label">{{ form.role.label }}</label>
+          {{ form.role }}
+          {% if form.role.errors %}<div class="sr-uf-error">{{ form.role.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="sr-uf-field">
+          <label for="{{ form.program_studi.id_for_label }}" class="sr-uf-label">{{ form.program_studi.label }}</label>
+          {{ form.program_studi }}
+        </div>
+      </div>
+
+      <div class="sr-uf-grid-1-2">
+        <div class="sr-uf-field">
+          <label for="{{ form.angkatan.id_for_label }}" class="sr-uf-label">{{ form.angkatan.label }}</label>
+          {{ form.angkatan }}
+          {% if form.angkatan.errors %}<div class="sr-uf-error">{{ form.angkatan.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="sr-uf-field">
+          <label for="{{ form.password.id_for_label }}" class="sr-uf-label">{{ form.password.label }}</label>
+          {{ form.password }}
+          {% if form.password.errors %}<div class="sr-uf-error">{{ form.password.errors|join:", " }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div id="kelas-diampu-group">
+        <span class="sr-uf-label" style="display: block;">{{ form.kelas_diampu.label }}</span>
+        <div class="sr-uf-picker">
+          {% for cb in form.kelas_diampu %}
+            <div class="sr-uf-check-item">
+              {{ cb.tag }}
+              <label for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label>
+            </div>
+          {% empty %}
+            <div style="font-size: 13px; color: #64748b;">Belum ada kelas terdaftar.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="sr-uf-flags">
+        <div>
+          <div class="sr-uf-check-item">
+            {{ form.is_active }}
+            <label for="{{ form.is_active.id_for_label }}" style="font-weight: 500;">{{ form.is_active.label }}</label>
+          </div>
+          {% if form.is_active.errors %}<div class="sr-uf-error">{{ form.is_active.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div>
+          <div class="sr-uf-check-item">
+            {{ form.is_staff }}
+            <label for="{{ form.is_staff.id_for_label }}" style="font-weight: 500;">{{ form.is_staff.label }}</label>
+          </div>
+          {% if form.is_staff.errors %}<div class="sr-uf-error">{{ form.is_staff.errors|join:", " }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="sr-uf-actions">
+        <a href="{% url 'accounts:user_list' %}" class="sr-uf-btn-secondary">Batal</a>
+        <button type="submit" class="sr-uf-btn-primary">
           {% if is_edit %}Simpan Perubahan{% else %}Buat Pengguna{% endif %}
         </button>
       </div>
     </form>
-  </div>
-</section>
+  </section>
+</div>
+
+<script>
+  (function () {
+    const form = document.getElementById("sr-user-form");
+    if (!form) return;
+
+    const roleSelect = form.querySelector('select[name="role"]');
+    const staffCheckbox = form.querySelector('input[name="is_staff"]');
+    const kelasGroup = document.getElementById("kelas-diampu-group");
+    if (!roleSelect || !kelasGroup) return;
+
+    const kelasInputs = kelasGroup.querySelectorAll('input[type="checkbox"]');
+
+    function syncKelasVisibility() {
+      const selectedOption = roleSelect.options[roleSelect.selectedIndex];
+      const label = (selectedOption ? selectedOption.text : "").trim().toLowerCase();
+      const val = (roleSelect.value || "").trim().toLowerCase();
+      const isStaff = staffCheckbox ? staffCheckbox.checked : false;
+      const isMahasiswa =
+        label.includes("mahasiswa") ||
+        val === "mahasiswa" ||
+        val === "student" ||
+        val === "mhs";
+
+      const hide = isMahasiswa && !isStaff;
+      if (hide) {
+        kelasGroup.style.setProperty("display", "none", "important");
+      } else {
+        kelasGroup.style.removeProperty("display");
+      }
+      kelasInputs.forEach((cb) => {
+        cb.disabled = hide;
+      });
+    }
+
+    form.addEventListener("change", syncKelasVisibility);
+    syncKelasVisibility();
+  })();
+</script>
 {% endblock %}

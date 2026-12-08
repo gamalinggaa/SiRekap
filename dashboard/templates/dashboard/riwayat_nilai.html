@@ -1,19 +1,20 @@
-
 {% extends 'dashboard/base.html' %}
+
+{% block title %}Riwayat Nilai | SiRekap{% endblock %}
 
 {% block content %}
 
 <div class="page-header">
     <div>
         <h1>Riwayat Nilai</h1>
-        <p>Daftar seluruh nilai kuis yang telah kamu peroleh.</p>
+        <p>Daftar seluruh nilai kuis, UTS, UAS, dan lab yang telah kamu peroleh.</p>
     </div>
 </div>
 
 <div class="content-card">
     <div class="section-header">
-        <h2>Semua Nilai Kuis</h2>
-        <span class="total-label">5 Data</span>
+        <h2>Semua Nilai Evaluasi</h2>
+        <span class="total-label">{{ total_data }} Data</span>
     </div>
 
     <div class="table-wrapper">
@@ -22,58 +23,42 @@
                 <tr>
                     <th>No.</th>
                     <th>Mata Kuliah</th>
-                    <th>Nama Kuis</th>
+                    <th>Evaluasi</th>
                     <th>Tanggal</th>
                     <th>Nilai</th>
+                    <th>Catatan Appeal</th>
                     <th>Status</th>
                 </tr>
             </thead>
 
             <tbody>
+                {% for item in nilai_list %}
                 <tr>
-                    <td>1</td>
-                    <td>DDP 1</td>
-                    <td>Kuis 1</td>
-                    <td>10 Nov 2026</td>
-                    <td><span class="grade-score">95</span></td>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ item.quiz.kelas.mata_kuliah.nama }} ({{ item.quiz.kelas.nama_kelas }})</td>
+                    <td>[{{ item.quiz.get_tipe_display }}] {{ item.quiz.judul }}</td>
+                    <td>
+                        {% if item.quiz.tanggal %}
+                            {{ item.quiz.tanggal|date:"d M Y" }}
+                        {% else %}
+                            {{ item.updated_at|date:"d M Y" }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="grade-score {% if item.nilai >= 90 %}important{% endif %}">
+                            {{ item.nilai|floatformat:"-2" }}
+                        </span>
+                    </td>
+                    <td>{{ item.catatan_appeal|default:"-" }}</td>
                     <td><span class="status-badge success">Selesai</span></td>
                 </tr>
-
+                {% empty %}
                 <tr>
-                    <td>2</td>
-                    <td>Matematika</td>
-                    <td>Kuis 2</td>
-                    <td>12 Nov 2026</td>
-                    <td><span class="grade-score">85</span></td>
-                    <td><span class="status-badge success">Selesai</span></td>
+                    <td colspan="7" style="text-align: center; color: #6b7280; padding: 24px;">
+                        Belum ada data nilai untuk akunmu. Pastikan kamu sudah tergabung di kelas yang sesuai.
+                    </td>
                 </tr>
-
-                <tr>
-                    <td>3</td>
-                    <td>DDP 1</td>
-                    <td>Kuis 2</td>
-                    <td>15 Nov 2026</td>
-                    <td><span class="grade-score important">100</span></td>
-                    <td><span class="status-badge success">Selesai</span></td>
-                </tr>
-
-                <tr>
-                    <td>4</td>
-                    <td>Statistika</td>
-                    <td>Kuis 1</td>
-                    <td>18 Nov 2026</td>
-                    <td><span class="grade-score">80</span></td>
-                    <td><span class="status-badge success">Selesai</span></td>
-                </tr>
-
-                <tr>
-                    <td>5</td>
-                    <td>DDP 1</td>
-                    <td>Kuis 3</td>
-                    <td>20 Nov 2026</td>
-                    <td><span class="grade-score">90</span></td>
-                    <td><span class="status-badge success">Selesai</span></td>
-                </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>

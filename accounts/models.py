@@ -114,13 +114,16 @@ class UserProfile(models.Model):
     def is_mahasiswa(self) -> bool:
         return self.role == self.Role.MAHASISWA and not self.is_asisten_dosen
 
+    def _has_student_npm(self) -> bool:
+        return bool(self.npm and len(self.npm.strip()) <= 10)
+
     @property
     def has_student_access(self) -> bool:
         if self.is_admin_panel and not self._has_linked_mahasiswa():
             return False
         if self.role == self.Role.MAHASISWA:
             return True
-        return self._has_linked_mahasiswa()
+        return self._has_linked_mahasiswa() or self._has_student_npm()
 
     def _has_linked_mahasiswa(self) -> bool:
         if not self.user_id:
@@ -131,10 +134,10 @@ class UserProfile(models.Model):
 
     @property
     def is_dual_role(self) -> bool:
-        """True bagi mahasiswa tingkat atas yang menjadi asisten sekaligus mengambil mata kuliah."""
+        """True bagi asisten dosen ber-NPM mahasiswa agar dapat beralih ke mode mahasiswa kapan saja."""
         return (
             self.role == self.Role.ASISTEN_DOSEN
-            and self._has_linked_mahasiswa()
+            and self.has_student_access
             and not self.is_admin_panel
         )
 
@@ -224,16 +227,25 @@ def link_existing_mahasiswa(user: User, profile: UserProfile):
 
     from grades.models import Mahasiswa
 
-    existing_linked = Mahasiswa.objects.filter(user=user).select_related("kelas").first()
-    if existing_linked is not None:
-        return existing_linked
+    enrolled_matkul_ids = set(
+        Mahasiswa.objects.filter(user=user).values_list("kelas__mata_kuliah_id", flat=True)
+    )
+    unclaimed_qs = Mahasiswa.objects.filter(
+        npm=npm_clean, user__isnull=True
+    ).select_related("kelas", "kelas__mata_kuliah")
 
-    mhs = Mahasiswa.objects.filter(npm=npm_clean, user__isnull=True).select_related("kelas").first()
-    if mhs is None:
-        return None
-    # Anti-self-grading: jangan tautkan sebagai mahasiswa di kelas yang diampu sebagai asisten
-    if mhs.kelas.asdos.filter(pk=user.pk).exists():
-        return None
-    mhs.user = user
-    mhs.save(update_fields=["user"])
-    return mhs
+    first_linked = None
+    for mhs in unclaimed_qs:
+        if mhs.kelas.asdos.filter(pk=user.pk).exists():
+            continue
+        if mhs.kelas.mata_kuliah_id in enrolled_matkul_ids:
+            continue
+        mhs.user = user
+        mhs.save(update_fields=["user"])
+        enrolled_matkul_ids.add(mhs.kelas.mata_kuliah_id)
+        if first_linked is None:
+            first_linked = mhs
+
+    if first_linked is not None:
+        return first_linked
+    return Mahasiswa.objects.filter(user=user).select_related("kelas").first()

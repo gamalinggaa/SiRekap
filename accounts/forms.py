@@ -667,13 +667,16 @@ class AdminUserForm(forms.Form):
         profile.angkatan = self.cleaned_data.get("angkatan")
         profile.save()
 
-        selected_classes = self.cleaned_data.get("kelas_diampu")
+        selected_classes = list(self.cleaned_data.get("kelas_diampu") or [])
         if profile.role == UserProfile.Role.ASISTEN_DOSEN or user.is_staff:
-            user.kelas_diampu.set(selected_classes or [])
+            user.kelas_diampu.set(selected_classes)
+            if selected_classes:
+                from grades.models import Mahasiswa
+                Mahasiswa.objects.filter(user=user, kelas__in=selected_classes).update(user=None)
         else:
             user.kelas_diampu.clear()
 
-        if profile.role == UserProfile.Role.MAHASISWA:
+        if profile.role in {UserProfile.Role.MAHASISWA, UserProfile.Role.ASISTEN_DOSEN}:
             link_existing_mahasiswa(user, profile)
 
         return user

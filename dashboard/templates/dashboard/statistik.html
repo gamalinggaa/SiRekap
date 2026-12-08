@@ -1,12 +1,13 @@
-
 {% extends 'dashboard/base.html' %}
+
+{% block title %}Statistik Nilai | SiRekap{% endblock %}
 
 {% block content %}
 
 <div class="page-header">
     <div>
         <h1>Statistik Nilai</h1>
-        <p>Pantau perkembangan hasil kuis kamu.</p>
+        <p>Pantau perkembangan hasil evaluasi kamu.</p>
     </div>
 </div>
 
@@ -15,26 +16,38 @@
 
     <div class="stat-card">
         <p>Rata-rata Nilai</p>
-        <h2>88.5</h2>
-        <span>Seluruh kuis</span>
+        <h2>{{ rata_rata }}</h2>
+        <span>Seluruh evaluasi</span>
     </div>
 
     <div class="stat-card">
         <p>Nilai Tertinggi</p>
-        <h2>100</h2>
-        <span>DDP 1 - Kuis 2</span>
+        <h2>{{ nilai_tertinggi|floatformat:"-2" }}</h2>
+        <span>
+            {% if tertinggi_obj %}
+                {{ tertinggi_obj.quiz.kelas.mata_kuliah.nama }} - {{ tertinggi_obj.quiz.judul }}
+            {% else %}
+                Belum ada data
+            {% endif %}
+        </span>
     </div>
 
     <div class="stat-card">
         <p>Nilai Terendah</p>
-        <h2>80</h2>
-        <span>Statistika - Kuis 1</span>
+        <h2>{{ nilai_terendah|floatformat:"-2" }}</h2>
+        <span>
+            {% if terendah_obj %}
+                {{ terendah_obj.quiz.kelas.mata_kuliah.nama }} - {{ terendah_obj.quiz.judul }}
+            {% else %}
+                Belum ada data
+            {% endif %}
+        </span>
     </div>
 
     <div class="stat-card">
-        <p>Total Kuis</p>
-        <h2>5</h2>
-        <span>Kuis telah dinilai</span>
+        <p>Total Evaluasi</p>
+        <h2>{{ total_kuis }}</h2>
+        <span>Evaluasi telah dinilai</span>
     </div>
 
 </div>
@@ -45,43 +58,25 @@
     <div class="section-header">
         <div>
             <h2>Perkembangan Nilai</h2>
-            <p>Perubahan nilai dari kuis ke kuis</p>
+            <p>Perubahan nilai dari evaluasi ke evaluasi</p>
         </div>
     </div>
 
+    {% if chart_grades %}
     <div class="chart-bars">
-
+        {% for item in chart_grades %}
         <div class="chart-column">
-            <div class="chart-value">95</div>
-            <div class="chart-bar" style="height: 95%;"></div>
-            <span>Kuis 1</span>
+            <div class="chart-value">{{ item.nilai|floatformat:"-2" }}</div>
+            <div class="chart-bar" style="height: {{ item.nilai|floatformat:0 }}%;"></div>
+            <span>{{ item.quiz.judul }}</span>
         </div>
-
-        <div class="chart-column">
-            <div class="chart-value">85</div>
-            <div class="chart-bar" style="height: 85%;"></div>
-            <span>Kuis 2</span>
-        </div>
-
-        <div class="chart-column">
-            <div class="chart-value">100</div>
-            <div class="chart-bar" style="height: 100%;"></div>
-            <span>Kuis 3</span>
-        </div>
-
-        <div class="chart-column">
-            <div class="chart-value">80</div>
-            <div class="chart-bar" style="height: 80%;"></div>
-            <span>Kuis 4</span>
-        </div>
-
-        <div class="chart-column">
-            <div class="chart-value">90</div>
-            <div class="chart-bar" style="height: 90%;"></div>
-            <span>Kuis 5</span>
-        </div>
-
+        {% endfor %}
     </div>
+    {% else %}
+    <p style="text-align: center; color: #6b7280; padding: 24px;">
+        Belum ada data nilai untuk ditampilkan pada grafik.
+    </p>
+    {% endif %}
 
 </div>
 
@@ -91,35 +86,21 @@
         <h2>Rata-rata per Mata Kuliah</h2>
     </div>
 
+    {% for mk in per_matkul %}
     <div class="subject-stat">
         <div class="subject-info">
-            <span>DDP 1</span>
-            <strong>95.0</strong>
+            <span>{{ mk.nama }}</span>
+            <strong>{{ mk.avg_nilai }}</strong>
         </div>
         <div class="progress-track">
-            <div class="progress-fill" style="width: 95%;"></div>
+            <div class="progress-fill" style="width: {{ mk.avg_nilai|floatformat:0 }}%;"></div>
         </div>
     </div>
-
-    <div class="subject-stat">
-        <div class="subject-info">
-            <span>Matematika</span>
-            <strong>85.0</strong>
-        </div>
-        <div class="progress-track">
-            <div class="progress-fill" style="width: 85%;"></div>
-        </div>
-    </div>
-
-    <div class="subject-stat">
-        <div class="subject-info">
-            <span>Statistika</span>
-            <strong>80.0</strong>
-        </div>
-        <div class="progress-track">
-            <div class="progress-fill" style="width: 80%;"></div>
-        </div>
-    </div>
+    {% empty %}
+    <p style="text-align: center; color: #6b7280; padding: 20px;">
+        Belum ada data rata-rata mata kuliah.
+    </p>
+    {% endfor %}
 
 </div>
 

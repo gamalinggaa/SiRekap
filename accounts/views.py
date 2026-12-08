@@ -12,7 +12,8 @@ from django.contrib.auth.views import (
     PasswordResetDoneView,
     PasswordResetView,
 )
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Value
+from django.db.models.functions import Concat
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.encoding import force_bytes
@@ -76,8 +77,7 @@ def login_view(request):
         user = form.get_user()
         login(request, user)
         profile = get_user_profile(user)
-        already_linked = Mahasiswa.objects.filter(user=user).exists()
-        newly_linked = None if already_linked else link_existing_mahasiswa(user, profile)
+        newly_linked = link_existing_mahasiswa(user, profile)
         if newly_linked is not None:
             messages.success(
                 request,
@@ -244,25 +244,33 @@ def join_class_view(request):
             )
             return redirect("accounts:join_class")
 
-        existing_mhs = Mahasiswa.objects.filter(user=request.user).select_related("kelas").first()
-        if existing_mhs is not None:
-            if existing_mhs.kelas_id == target_cls.id:
-                messages.info(request, f"Anda sudah terdaftar pada kelas {target_cls.nama_kelas}.")
-                return redirect("accounts:join_class")
+        if Mahasiswa.objects.filter(user=request.user, kelas=target_cls).exists():
+            messages.info(request, f"Anda sudah terdaftar pada kelas {target_cls.nama_kelas}.")
+            return redirect("accounts:join_class")
+
+        same_matkul_mhs = (
+            Mahasiswa.objects.filter(
+                user=request.user,
+                kelas__mata_kuliah=target_cls.mata_kuliah,
+            )
+            .exclude(kelas=target_cls)
+            .select_related("kelas")
+            .first()
+        )
+        if same_matkul_mhs is not None:
             messages.error(
                 request,
-                f"Akun Anda saat ini terhubung ke kelas {existing_mhs.kelas.nama_kelas}. Keluar dari kelas tersebut terlebih dahulu jika ingin berpindah kelas.",
+                f"Anda sudah terdaftar di kelas {same_matkul_mhs.kelas.nama_kelas} untuk mata kuliah {target_cls.mata_kuliah.nama}. Keluar dari kelas tersebut terlebih dahulu jika ingin berpindah kelas paralel.",
             )
             return redirect("accounts:join_class")
 
-        unclaimed_mhs = Mahasiswa.objects.filter(npm=profile.npm, user__isnull=True).select_related("kelas").first()
-        if unclaimed_mhs is not None and unclaimed_mhs.kelas_id == target_cls.id:
+        unclaimed_mhs = (
+            Mahasiswa.objects.filter(npm=profile.npm, kelas=target_cls, user__isnull=True)
+            .first()
+        )
+        if unclaimed_mhs is not None:
             unclaimed_mhs.user = request.user
             unclaimed_mhs.save(update_fields=["user"])
-        elif unclaimed_mhs is not None and unclaimed_mhs.kelas_id != target_cls.id:
-            unclaimed_mhs.user = request.user
-            unclaimed_mhs.kelas = target_cls
-            unclaimed_mhs.save(update_fields=["user", "kelas"])
         else:
             Mahasiswa.objects.create(
                 user=request.user,
@@ -392,6 +400,13 @@ def profile_view(request):
         Mahasiswa.objects.filter(user=request.user).select_related("kelas__mata_kuliah")
     )
 
+    is_admin_mode = (
+        profile.is_admin_panel
+        or (profile.is_dual_role and request.session.get("active_mode") != "student")
+        or (profile.is_asisten_dosen and not profile.is_dual_role)
+    )
+    base_template = "dashboard/admin_base.html" if is_admin_mode else "dashboard/base.html"
+
     return render(
         request,
         "accounts/profile.html",
@@ -401,6 +416,7 @@ def profile_view(request):
             "password_form": password_form,
             "assisted_classes": assisted_classes,
             "enrolled_records": enrolled_records,
+            "base_template": base_template,
         },
     )
 
@@ -419,8 +435,11 @@ def user_list_view(request):
     )
 
     if query:
-        users_qs = users_qs.filter(
+        users_qs = users_qs.annotate(
+            full_name=Concat("first_name", Value(" "), "last_name")
+        ).filter(
             Q(username__icontains=query)
+            | Q(full_name__icontains=query)
             | Q(first_name__icontains=query)
             | Q(last_name__icontains=query)
             | Q(email__icontains=query)
