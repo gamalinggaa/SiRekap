@@ -26,6 +26,20 @@ Sistem Rekapitulasi dan Pemantauan Nilai Kuis Mahasiswa (OKTO_Kelompok5 — DDP1
 ### Dashboard & Data Management (`dashboard`)
 - Dashboard Mahasiswa (beranda, riwayat nilai, statistik, pengumuman) dan Panel Administrator/Asisten.
 
+## Tech Stack
+
+SiRekap dikembangkan menggunakan teknologi berikut:
+
+- **Python** — Bahasa pemrograman utama.
+- **Django** — Framework backend untuk pengembangan aplikasi web.
+- **SQLite** — Database untuk penyimpanan data aplikasi.
+- **HTML** — Struktur halaman web.
+- **CSS** — Styling dan tata letak antarmuka.
+- **JavaScript** — Interaksi pada halaman web.
+- **Bootstrap 5** — Komponen antarmuka pada template tertentu.
+- **Bootstrap Icons** — Ikon antarmuka.
+- **Git & GitHub** — Version control dan kolaborasi pengembangan.
+
 ## Cara Menjalankan di Lokal
 
 ```bash
