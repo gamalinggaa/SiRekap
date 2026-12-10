@@ -40,6 +40,25 @@ SiRekap dikembangkan menggunakan teknologi berikut:
 - **Bootstrap Icons** — Ikon antarmuka.
 - **Git & GitHub** — Version control dan kolaborasi pengembangan.
 
+## Database Design
+
+SiRekap menggunakan Django ORM untuk mengelola
+interaksi antara aplikasi dan database.
+
+Pengelolaan data mencakup beberapa entitas utama:
+
+- **User**: Menyimpan informasi akun dan peran pengguna.
+- **Mata Kuliah**: Menyimpan informasi mata kuliah.
+- **Kelas**: Mengelola kelas pada setiap mata kuliah.
+- **Kuis**: Menyimpan informasi kuis dan asesmen.
+- **Nilai**: Menyimpan hasil penilaian mahasiswa.
+- **Pengumuman**: Mengelola informasi yang dipublikasikan
+  kepada mahasiswa.
+
+Pengolahan data statistik memanfaatkan Django ORM,
+termasuk fungsi aggregation seperti Avg(), Max(),
+dan Min().
+
 ## Cara Menjalankan di Lokal
 
 ```bash
