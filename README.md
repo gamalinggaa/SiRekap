@@ -2,6 +2,12 @@
 
 Sistem Rekapitulasi dan Pemantauan Nilai Kuis Mahasiswa (OKTO_Kelompok5 — DDP1 A).
 
+## Project Overview
+
+SiRekap (Sistem Rekapitulasi dan Pemantauan Nilai Kuis Mahasiswa) merupakan aplikasi berbasis web yang dirancang untuk mempermudah pengelolaan dan pemantauan nilai kuis mahasiswa.
+
+Aplikasi ini menyediakan fitur pengelolaan kelas, kuis, dan nilai, impor serta ekspor data Excel, statistik nilai, dan pengumuman akademik dengan hak akses yang disesuaikan berdasarkan peran pengguna.
+
 ## Anggota Tim & Pembagian Modul
 
 1. **Gama Lingga Mahardhika** (`@gamalinggaa` · NPM `2606887784`) — **Authentication & User Management** (`accounts`)
